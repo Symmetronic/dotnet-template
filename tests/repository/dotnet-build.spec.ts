@@ -141,6 +141,11 @@ internal static class Sample;`,
 }`,
   },
   {
+    description: "blocking on an awaiter",
+    rule: "STD0009",
+    source: `internal static class Sample { public static void Run() => Task.CompletedTask.GetAwaiter().GetResult(); }`,
+  },
+  {
     description: "nested conditional expressions",
     rule: "STD0005",
     source: `internal static class Sample { public static int Sign(int value) => value > 0 ? 1 : value < 0 ? -1 : 0; }`,
@@ -159,11 +164,25 @@ const BANNED_EXPRESSIONS = [
   "Task.CompletedTask.Wait(token)",
   "Task.CompletedTask.Wait(TimeSpan.Zero)",
   "Task.CompletedTask.Wait(TimeSpan.Zero, token)",
+  "Task.WaitAll([Task.CompletedTask])",
+  "Task.WaitAll([Task.CompletedTask], 1)",
+  "Task.WaitAll([Task.CompletedTask], 1, token)",
+  "Task.WaitAll([Task.CompletedTask], token)",
+  "Task.WaitAll([Task.CompletedTask], TimeSpan.Zero)",
+  "Task.WaitAll(new List<Task>(), token)",
+  "Task.WaitAll(Task.CompletedTask)",
+  "Task.WaitAny([Task.CompletedTask])",
+  "Task.WaitAny([Task.CompletedTask], 1)",
+  "Task.WaitAny([Task.CompletedTask], 1, token)",
+  "Task.WaitAny([Task.CompletedTask], token)",
+  "Task.WaitAny([Task.CompletedTask], TimeSpan.Zero)",
   "Task.FromResult(1).Result",
+  "ValueTask.FromResult(1).Result",
   "Thread.Sleep(1)",
   "Thread.Sleep(TimeSpan.Zero)",
   "Console.Out",
   `context.Set<object>().FromSqlRaw("")`,
+  `context.Database.SqlQueryRaw<int>("")`,
   `context.Database.ExecuteSqlRaw("", "")`,
   `context.Database.ExecuteSqlRaw("", new List<object>())`,
   `context.Database.ExecuteSqlRawAsync("", "")`,
@@ -215,9 +234,10 @@ function inOwnNamespace(source: string, index: number): string {
 }
 
 function useBannedExpression(expression: string, index: number): string {
-  const statement = /^(?:Thread|Task\.CompletedTask)/u.test(expression)
-    ? expression
-    : `_ = ${expression}`;
+  const statement =
+    /^(?:Thread|(?:Value)?Task\.(?:CompletedTask|WaitAll))/u.test(expression)
+      ? expression
+      : `_ = ${expression}`;
 
   return `using Microsoft.EntityFrameworkCore;
 

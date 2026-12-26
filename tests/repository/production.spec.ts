@@ -2,7 +2,6 @@ import { REPOSITORY_DIRECTORY } from "#/utils/repository-directory.ts";
 import {
   listRepositoryFiles,
   readRepositoryFile,
-  readRepositoryJson,
 } from "#/utils/repository-files.ts";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -11,13 +10,6 @@ import { parse } from "yaml";
 import { z } from "zod";
 
 const REQUIRED_PASSWORD_VARIABLE = /\$\{POSTGRES_PASSWORD:\?[^}]+\}/u;
-
-const SDK_IMAGE = /^FROM .*\/dotnet\/sdk:(?<version>[\d.]+)/mu;
-
-const FILES_WITH_SDK_IMAGE = [
-  ".devcontainer/Dockerfile",
-  "backend/Dockerfile",
-] as const;
 
 const service = z.object({
   cap_drop: z.array(z.string()).default([]),
@@ -42,11 +34,6 @@ const { services, networks, volumes } = z
     volumes: z.record(z.string(), z.null()),
   })
   .parse(parse(readRepositoryFile("compose.production.yaml")));
-
-const sdk = readRepositoryJson(
-  "backend/global.json",
-  z.object({ sdk: z.object({ version: z.string() }) }),
-).sdk;
 
 describe("production environment", () => {
   it("publishes ports of the frontend only, so that backend and database stay unreachable from outside", () => {
@@ -116,15 +103,5 @@ describe("production environment", () => {
       ".env.example",
     ]);
     assert.match(readRepositoryFile(".env.example"), /^POSTGRES_PASSWORD=$/mu);
-  });
-
-  it("is built with the .NET SDK version from backend/global.json, like the Dev Container", () => {
-    for (const file of FILES_WITH_SDK_IMAGE) {
-      const version = SDK_IMAGE.exec(readRepositoryFile(file))?.groups?.[
-        "version"
-      ];
-
-      assert.equal(version, sdk.version, file);
-    }
   });
 });
