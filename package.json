@@ -15,7 +15,7 @@
     "build": "npm run build:backend && npm --prefix frontend run build",
     "build:backend": "cd backend && dotnet publish src/Host --configuration Release",
     "check": "npm run format:check && npm run type:check && npm run lint:check && npm run license:check",
-    "dev": "concurrently --kill-others --names backend,frontend \"npm run dev:backend\" \"npm --prefix frontend run dev\"",
+    "dev": "bash scripts/dev.sh",
     "dev:backend": "cd backend && dotnet watch --project src/Host",
     "fix": "npm run lint:fix; npm run format:fix",
     "format:check": "prettier --check . && npm run format:check:backend && npm --prefix frontend run format:check && npm --prefix tests run format:check",
@@ -25,12 +25,10 @@
     "generate": "npm run generate:openapi && npm --prefix frontend run generate",
     "generate:check": "sh scripts/check-generated-code.sh",
     "generate:openapi": "cd backend && dotnet build src/Host --no-incremental",
-    "license:check": "npm run license:check:root && npm run license:check:backend && npm --prefix frontend run license:check && npm --prefix tests run license:check",
-    "license:check:backend": "cd backend && dotnet nuget-license --input App.slnx --include-transitive --allowed-license-types allowed-licenses.json --licenseurl-to-license-mappings license-url-mappings.json --error-only",
-    "license:check:root": "license-checker-rseidelsohn --excludePrivatePackages --summary --onlyAllow \"0BSD;Apache-2.0;BSD-2-Clause;BSD-3-Clause;BlueOak-1.0.0;CC-BY-3.0;CC-BY-4.0;CC0-1.0;ISC;MIT;Python-2.0;Unlicense;Zlib\"",
+    "license:check": "npm --prefix tests run license:check",
     "lint:check": "npm --prefix frontend run lint:check && npm --prefix tests run lint:check",
     "lint:fix": "npm --prefix frontend run lint:fix; npm --prefix tests run lint:fix",
-    "prepare": "husky",
+    "prepare": "git config core.hooksPath .githooks",
     "test": "npm run test:backend && npm --prefix tests test",
     "test:backend": "cd backend && dotnet test",
     "type:check": "npm run type:check:backend && npm --prefix frontend run type:check && npm --prefix tests run type:check",
@@ -38,20 +36,7 @@
     "verify": "npm run generate:check && npm run check && npm test && npm run build"
   },
   "devDependencies": {
-    "@commitlint/cli": "21.3.0",
-    "@commitlint/config-conventional": "21.3.0",
     "chrome-devtools-mcp": "1.17.0",
-    "concurrently": "10.1.0",
-    "husky": "9.1.7",
-    "license-checker-rseidelsohn": "5.0.1",
-    "lint-staged": "17.7.0",
     "prettier": "3.10.3"
-  },
-  "overrides": {
-    "license-checker-rseidelsohn": {
-      "glob": "^14.0.6",
-      "minimatch": "^11.0.8",
-      "tar": "^8.0.2"
-    }
   }
 }

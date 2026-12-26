@@ -1,4 +1,3 @@
-import { createBackendFixture } from "#/utils/dotnet-fixture.ts";
 import { createFixtureProject } from "#/utils/fixture-project.ts";
 import { NPM_PACKAGE_DIRECTORIES } from "#/utils/npm-packages.ts";
 import { REPOSITORY_DIRECTORY } from "#/utils/repository-directory.ts";
@@ -7,91 +6,103 @@ import {
   readRepositoryJson,
 } from "#/utils/repository-files.ts";
 import assert from "node:assert/strict";
-import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import type { SpawnSyncReturns } from "node:child_process";
+import { chmodSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { z } from "zod";
+
+const EXECUTABLE = 0o755;
 
 const COPYRIGHT = /^Copyright \(c\) \d{4} (?<holder>.+)$/mu;
 
 const AUTHOR_NAME = /^(?<name>[^<(]+?)\s*(?:[<(]|$)/u;
 
-const DEPENDENCY = { name: "dependency", version: "1.0.0" } as const;
+const NPM_DEPENDENCY = "dependency";
 
-const COPYLEFT_LICENSES = ["GPL-3.0", "MPL-2.0"] as const;
+const NUGET_PACKAGE = "Sample";
 
-const LICENSE_CHECKS = [
-  { packageDirectory: ".", script: "license:check:root" },
-  { packageDirectory: "frontend", script: "license:check" },
-  { packageDirectory: "tests", script: "license:check" },
+const NUGET_VERSION = "1.2.3";
+
+const ALLOWED_LICENSES = [
+  "MIT",
+  "(MIT)",
+  "MIT AND ISC",
+  "MIT OR GPL-3.0",
+  "(GPL-3.0 AND ISC) OR MIT",
 ] as const;
 
-const PACKAGE_WITH_COMMERCIAL_LICENSE = "MediatR";
+const FORBIDDEN_LICENSES = [
+  "GPL-3.0",
+  "MPL-2.0",
+  "MIT-Modern-Variant",
+  "MIT AND GPL-3.0",
+  "GPL-3.0 OR MPL-2.0",
+  "MIT AND (ISC OR MIT) AND GPL-3.0",
+  "MIT OR",
+  "(MIT",
+  "MIT ISC",
+  "SEE LICENSE IN LICENSE.md",
+  "",
+] as const;
 
-const PROJECT_WITH_COMMERCIAL_PACKAGE = `<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <PackageReference Include="${PACKAGE_WITH_COMMERCIAL_LICENSE}" />
-  </ItemGroup>
-</Project>
-`;
+const ALLOWED_NUGET_LICENSE = `<license type="expression">MIT</license>`;
+
+const PERMISSIVE_LICENSE_URL =
+  "https://github.com/dotnet/standard/blob/master/LICENSE.TXT";
+
+interface LicenseFixture {
+  readonly packageDirectory?: (typeof NPM_PACKAGE_DIRECTORIES)[number];
+  readonly npmDependency?: string;
+  readonly npmLicense?: string | undefined;
+  readonly nuGetLicense?: string;
+}
 
 const license = readRepositoryFile("LICENSE");
 
-function runNpmLicenseCheck(
-  { packageDirectory, script }: (typeof LICENSE_CHECKS)[number],
-  dependencyLicense: string | undefined,
-): SpawnSyncReturns<string> {
-  using project = createFixtureProject({
+function checkLicenses({
+  packageDirectory = ".",
+  npmDependency = NPM_DEPENDENCY,
+  nuGetLicense = ALLOWED_NUGET_LICENSE,
+  ...npm
+}: LicenseFixture): SpawnSyncReturns<string> {
+  const npmLicense = "npmLicense" in npm ? npm.npmLicense : "MIT";
+  using fixture = createFixtureProject({
+    filesCopiedFromRepository: ["allowed-licenses.json"],
     filesToWrite: {
-      "package.json": JSON.stringify({
-        name: "fixture",
-        version: "1.0.0",
-        private: true,
-        dependencies: { [DEPENDENCY.name]: DEPENDENCY.version },
+      ...Object.fromEntries(
+        NPM_PACKAGE_DIRECTORIES.map((directory) => [
+          join(directory, "package-lock.json"),
+          JSON.stringify({ packages: { "": { name: "fixture" } } }),
+        ]),
+      ),
+      [join(packageDirectory, "package-lock.json")]: JSON.stringify({
+        packages: {
+          "": { name: "fixture" },
+          [`node_modules/parent/node_modules/${npmDependency}`]: {
+            license: npmLicense,
+          },
+        },
       }),
-      [`node_modules/${DEPENDENCY.name}/package.json`]: JSON.stringify({
-        ...DEPENDENCY,
-        license: dependencyLicense,
+      "backend/Host/packages.lock.json": JSON.stringify({
+        dependencies: {
+          "net11.0": {
+            [NUGET_PACKAGE]: { type: "Transitive", resolved: NUGET_VERSION },
+          },
+        },
       }),
+      "packages/sample/1.2.3/sample.nuspec": `<package><metadata>${nuGetLicense}</metadata></package>`,
+      "node_modules/.bin/dotnet": `#!/bin/sh
+echo "global-packages: $(cd .. && pwd)/packages/"
+`,
     },
   });
 
-  return spawnSync("npm", ["run", script, "--", "--start", project.directory], {
-    cwd: join(REPOSITORY_DIRECTORY, packageDirectory),
-    encoding: "utf8",
-  });
-}
+  chmodSync(join(fixture.directory, "node_modules/.bin/dotnet"), EXECUTABLE);
 
-function runNuGetLicenseCheckWithCommercialPackage(): SpawnSyncReturns<string> {
-  const { scripts } = readRepositoryJson(
-    "package.json",
-    z.object({ scripts: z.object({ "license:check:backend": z.string() }) }),
-  );
-  using fixture = createBackendFixture({
-    "App.slnx": `<Solution><Project Path="Fixture/Fixture.csproj" /></Solution>`,
-    "Fixture/Fixture.csproj": PROJECT_WITH_COMMERCIAL_PACKAGE,
-    "Directory.Packages.props": readRepositoryFile(
-      "backend/Directory.Packages.props",
-    ).replace(
-      "  </ItemGroup>",
-      `<PackageVersion Include="${PACKAGE_WITH_COMMERCIAL_LICENSE}" Version="[13.0.0]" /></ItemGroup>`,
-    ),
-    ".config/dotnet-tools.json": readRepositoryFile(
-      "backend/.config/dotnet-tools.json",
-    ),
-    "allowed-licenses.json": readRepositoryFile(
-      "backend/allowed-licenses.json",
-    ),
-    "license-url-mappings.json": readRepositoryFile(
-      "backend/license-url-mappings.json",
-    ),
-  });
-
-  fixture.run("dotnet", ["restore"]);
-
-  return fixture.run("sh", [
-    "-c",
-    scripts["license:check:backend"].replace("cd backend && ", ""),
+  return fixture.run("node", [
+    join(REPOSITORY_DIRECTORY, "tests/audit/check-licenses.ts"),
+    fixture.directory,
   ]);
 }
 
@@ -119,36 +130,81 @@ describe("licenses", () => {
     }
   });
 
-  for (const check of LICENSE_CHECKS) {
-    describe(`license check of npm package ${check.packageDirectory}`, () => {
-      it("accepts dependencies with a permissive license", () => {
-        const result = runNpmLicenseCheck(check, "MIT");
+  describe("npm run license:check", () => {
+    for (const license of ALLOWED_LICENSES) {
+      it(`accepts npm packages licensed under "${license}"`, () => {
+        const { status, stderr } = checkLicenses({ npmLicense: license });
 
-        assert.equal(result.status, 0, result.stderr);
+        assert.equal(status, 0, stderr);
       });
+    }
 
-      for (const copyleftLicense of COPYLEFT_LICENSES) {
-        it(`rejects dependencies licensed under ${copyleftLicense}`, () => {
-          const result = runNpmLicenseCheck(check, copyleftLicense);
+    for (const license of FORBIDDEN_LICENSES) {
+      it(`rejects npm packages licensed under "${license}"`, () => {
+        const { status, stderr } = checkLicenses({ npmLicense: license });
 
-          assert.notEqual(result.status, 0);
-          assert.match(result.stderr, /which is not permitted/u);
-        });
-      }
-
-      it("rejects dependencies without a license", () => {
-        const result = runNpmLicenseCheck(check, undefined);
-
-        assert.notEqual(result.status, 0);
-        assert.match(result.stderr, /"UNKNOWN" which is not permitted/u);
+        assert.equal(status, 1);
+        assert.ok(stderr.includes(`${NPM_DEPENDENCY} (${license})`), stderr);
       });
+    }
+
+    it("rejects npm packages without a license", () => {
+      const { status, stderr } = checkLicenses({ npmLicense: undefined });
+
+      assert.equal(status, 1);
+      assert.match(stderr, /dependency \(UNKNOWN\)/u);
     });
-  }
 
-  it("license check of backend rejects packages with a commercial license", () => {
-    const { status, stdout } = runNuGetLicenseCheckWithCommercialPackage();
+    for (const packageDirectory of NPM_PACKAGE_DIRECTORIES) {
+      it(`checks the npm packages of ${packageDirectory}`, () => {
+        const { status, stderr } = checkLicenses({
+          packageDirectory,
+          npmLicense: "GPL-3.0",
+        });
 
-    assert.notEqual(status, 0);
-    assert.match(stdout, new RegExp(PACKAGE_WITH_COMMERCIAL_LICENSE, "u"));
+        assert.equal(status, 1);
+        assert.ok(stderr.includes(join(packageDirectory, "package-lock.json")));
+      });
+    }
+
+    it("accepts a package exception only with exactly the approved license", () => {
+      const exception = { npmDependency: "axe-core" };
+
+      assert.equal(
+        checkLicenses({ ...exception, npmLicense: "MPL-2.0" }).status,
+        0,
+      );
+      assert.equal(
+        checkLicenses({ ...exception, npmLicense: "GPL-3.0" }).status,
+        1,
+      );
+    });
+
+    it("accepts NuGet packages whose license URL is mapped to an allowed license", () => {
+      const { status, stderr } = checkLicenses({
+        nuGetLicense: `<licenseUrl>${PERMISSIVE_LICENSE_URL}</licenseUrl>`,
+      });
+
+      assert.equal(status, 0, stderr);
+    });
+
+    for (const { description, nuGetLicense } of [
+      {
+        description: "a copyleft license",
+        nuGetLicense: `<license type="expression">GPL-3.0</license>`,
+      },
+      {
+        description: "a license file, as commercial packages have",
+        nuGetLicense: `<license type="file">LICENSE.md</license><licenseUrl>https://aka.ms/deprecateLicenseUrl</licenseUrl>`,
+      },
+      { description: "no license", nuGetLicense: "" },
+    ]) {
+      it(`rejects NuGet packages with ${description}`, () => {
+        const { status, stderr } = checkLicenses({ nuGetLicense });
+
+        assert.equal(status, 1);
+        assert.match(stderr, /nuget: sample\/1\.2\.3/u);
+      });
+    }
   });
 });

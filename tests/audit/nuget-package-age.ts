@@ -1,4 +1,5 @@
-import { globSync, readFileSync } from "node:fs";
+import { findLockedPackages, packageKey } from "#/audit/nuget-packages.ts";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 
@@ -11,22 +12,6 @@ const MINIMUM_AGE_IN_DAYS = 7;
 
 const MILLISECONDS_PER_DAY = 86_400_000;
 
-const lockFile = z.object({
-  dependencies: z.record(
-    z.string(),
-    z.record(
-      z.string(),
-      z.discriminatedUnion("type", [
-        z.object({ type: z.literal("Project") }),
-        z.object({
-          type: z.enum(["CentralTransitive", "Direct", "Transitive"]),
-          resolved: z.string(),
-        }),
-      ]),
-    ),
-  ),
-});
-
 const exceptions = z.array(
   z.strictObject({ package: z.string(), version: z.string() }),
 );
@@ -37,32 +22,6 @@ const catalogEntry = z.object({ created: z.coerce.date() });
 
 function readJson(file: string): unknown {
   return JSON.parse(readFileSync(file, "utf8"));
-}
-
-function packageKey(name: string, version: string): string {
-  return `${name}/${version}`.toLowerCase();
-}
-
-function findLockedPackages(repositoryDirectory: string): ReadonlySet<string> {
-  const files = globSync("backend/**/packages.lock.json", {
-    cwd: repositoryDirectory,
-  });
-
-  if (files.length === 0) {
-    throw new Error("No packages.lock.json found.");
-  }
-
-  return new Set(
-    files
-      .map((file) => lockFile.parse(readJson(join(repositoryDirectory, file))))
-      .flatMap(({ dependencies }) => Object.values(dependencies))
-      .flatMap((packages) => Object.entries(packages))
-      .flatMap(([name, dependency]) =>
-        dependency.type === "Project"
-          ? []
-          : [packageKey(name, dependency.resolved)],
-      ),
-  );
 }
 
 async function fetchJson(url: string): Promise<unknown> {
@@ -89,12 +48,14 @@ export async function findPackagesBelowMinimumAge(
   const exemptPackages = new Set(
     exceptions
       .parse(readJson(join(repositoryDirectory, EXCEPTIONS_FILE)))
-      .map((exception) => packageKey(exception.package, exception.version)),
+      .map((exception) =>
+        packageKey({ name: exception.package, version: exception.version }),
+      ),
   );
   const newestAllowedDate = new Date(
     Date.now() - MINIMUM_AGE_IN_DAYS * MILLISECONDS_PER_DAY,
   );
-  const packages = [...findLockedPackages(repositoryDirectory)].filter(
+  const packages = findLockedPackages(repositoryDirectory).filter(
     (key) => !exemptPackages.has(key),
   );
   const creationDates = await Promise.all(packages.map(fetchCreationDate));

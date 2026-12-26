@@ -13,13 +13,12 @@
   },
   "scripts": {
     "build": "npm run generate && vite build",
-    "check": "npm run format:check && npm run type:check && npm run lint:check && npm run license:check",
+    "check": "npm run format:check && npm run type:check && npm run lint:check",
     "dev": "npm run generate && vite",
     "fix": "npm run lint:fix; npm run format:fix",
     "format:check": "prettier --check .",
     "format:fix": "prettier --write .",
     "generate": "orval",
-    "license:check": "license-checker-rseidelsohn --excludePrivatePackages --excludePackages \"axe-core\" --excludePackagesStartingWith \"lightningcss\" --summary --onlyAllow \"0BSD;Apache-2.0;BSD-2-Clause;BSD-3-Clause;BlueOak-1.0.0;CC-BY-3.0;CC-BY-4.0;CC0-1.0;ISC;MIT;Python-2.0;Unlicense;Zlib\"",
     "lint:check": "npm run generate && knip --no-gitignore && eslint --max-warnings=0 .",
     "lint:fix": "npm run generate && knip --no-gitignore --fix; npm install && eslint --fix .",
     "type:check": "npm run generate && tsc --build"
@@ -35,7 +34,6 @@
     "@eslint/js": "10.0.1",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/eslint-plugin-query": "5.108.9",
-    "@tsconfig/strictest": "2.0.9",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
@@ -50,7 +48,6 @@
     "eslint-plugin-react-refresh": "0.5.8",
     "jiti": "2.7.0",
     "knip": "6.56.2",
-    "license-checker-rseidelsohn": "5.0.1",
     "orval": "8.54.0",
     "prettier": "3.10.3",
     "prettier-plugin-organize-imports": "4.3.0",
@@ -59,12 +56,5 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
     "vite": "8.4.4"
-  },
-  "overrides": {
-    "license-checker-rseidelsohn": {
-      "glob": "^14.0.6",
-      "minimatch": "^11.0.8",
-      "tar": "^8.0.2"
-    }
   }
 }

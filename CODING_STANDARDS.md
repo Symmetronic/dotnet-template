@@ -16,6 +16,7 @@ Concrete rules live in the tool configuration files and scripts. This document c
 
 ## Code design
 
+- **As few dependencies as possible.** Every dependency needs updates and can be compromised. Write small, self-contained logic yourself and test it. Add a dependency only when writing it would cost quality, e.g. for frameworks, compilers, database drivers and security-critical code.
 - **Deep modules.** One module per domain, hiding a lot of logic behind a small interface that covers every caller's needs. Everything behind it is private. Where the language allows, expose the interface under one name matching the module; follow a framework's conventions where it expects others.
 - **Adapters for tool libraries.** Wrap each production dependency that provides a self-contained, replaceable capability in its own module. Its interface uses only the project's own concepts and data structures and offers only what the project uses today; extend it when needed. A breaking change in the library then touches only the adapter. Frameworks that dictate the code's structure or syntax stay unwrapped. Test the adapter's interface against the real library, so CI catches breaking changes before automated dependency updates are merged.
 - **Test the interface.** Tests use only a module's public interface and assert observable effects — return values, outputs, state visible to callers — never how they come about.

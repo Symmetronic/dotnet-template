@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node tests/git-hooks/check-commit-message.ts "$1"

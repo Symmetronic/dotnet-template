@@ -19,7 +19,7 @@ interface BuildResult {
   readonly errorsIn: (file: string) => readonly string[];
 }
 
-export function createBackendFixture(
+function createBackendFixture(
   filesToWrite: Readonly<Record<string, string>>,
 ): ReturnType<typeof createFixtureProject> {
   return createFixtureProject({

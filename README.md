@@ -10,11 +10,11 @@ A GitHub template for fullstack applications with .NET and React, built with AI 
 
 [CODING_STANDARDS.md](CODING_STANDARDS.md) covers the principles and rules that follow from these goals.
 
-| Directory   | Content                                                                      |
-| ----------- | ---------------------------------------------------------------------------- |
-| `backend/`  | ASP.NET Core Minimal API, PostgreSQL, own analyzers in `tools/`              |
-| `frontend/` | React, Vite, Tailwind CSS, API client generated from the OpenAPI description |
-| `tests/`    | End-to-end tests, tests of the repository's protections, audit scripts       |
+| Directory   | Content                                                                               |
+| ----------- | ------------------------------------------------------------------------------------- |
+| `backend/`  | ASP.NET Core Minimal API, PostgreSQL, own analyzers in `tools/`                       |
+| `frontend/` | React, Vite, Tailwind CSS, daisyUI, API client generated from the OpenAPI description |
+| `tests/`    | End-to-end tests, tests of the repository's protections, audit scripts, Git hooks     |
 
 The only feature is a health check that runs through all layers. It shows how the parts connect.
 
@@ -48,8 +48,8 @@ This template is a starting point. Adjust tools, rules and settings to your proj
 - [ ] `README.md`: update title and description, remove what does not apply.
 - [ ] `frontend/index.html`: set the `title`, and `lang` if the interface is not English. Replace `frontend/public/favicon.svg`.
 - [ ] `compose.production.yaml`: set `name`. If the subnet `172.31.250.0/28` is already in use on the server, change it together with `ip_range`, the frontend's address and `ReverseProxy__Address`.
-- [ ] `.devcontainer/scripts/init-firewall.sh`: add hosts the app needs to `ALLOWLISTED_HOSTS`, e.g. `ui.shadcn.com` to add components with the shadcn CLI.
-- [ ] `license:check` in the three `package.json` files and `backend/allowed-licenses.json`: extend the license allowlists only after legal review.
+- [ ] `.devcontainer/scripts/init-firewall.sh`: add hosts the app needs to `ALLOWLISTED_HOSTS`.
+- [ ] `allowed-licenses.json`: extend `licenses` and `packageExceptions` only after legal review.
 - [ ] GitHub: apply the settings below. A repository created from a template does not inherit them.
 
 ## GitHub settings
@@ -108,7 +108,7 @@ sh scripts/restore.sh backup.dump
 
 Restoring replaces the current data and stops the backend meanwhile. Store backups on another machine and practice restoring them. They contain only the database, not `.env` or the volumes `caddy-data` (certificates and local CA) and `data-protection-keys` (keys that protect e.g. login cookies).
 
-**Migrations:** once the project has a database schema, add a service to `compose.production.yaml` that applies the migrations once and exits. It waits for `postgres`, and `backend` waits for it with `condition: service_completed_successfully`. The application itself never changes the schema.
+**Migrations:** the template contains no EF Core packages, because nothing uses them yet. Once the project has a database schema, add them to `backend/Directory.Packages.props` and `dotnet-ef` to `backend/.config/dotnet-tools.json`. Then add a service to `compose.production.yaml` that applies the migrations once and exits. It waits for `postgres`, and `backend` waits for it with `condition: service_completed_successfully`. The application itself never changes the schema.
 
 ## How the environment is protected
 
