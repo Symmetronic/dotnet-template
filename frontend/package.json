@@ -12,16 +12,16 @@
     "node": ">=26"
   },
   "scripts": {
-    "build": "npm run generate && vite build",
+    "build": "npm run generate:api && vite build",
     "check": "npm run format:check && npm run type:check && npm run lint:check",
-    "dev": "npm run generate && vite",
+    "dev": "npm run generate:api && vite",
     "fix": "npm run lint:fix; npm run format:fix",
     "format:check": "prettier --check .",
     "format:fix": "prettier --write .",
-    "generate": "orval",
-    "lint:check": "npm run generate && knip --no-gitignore && eslint --max-warnings=0 .",
-    "lint:fix": "npm run generate && knip --no-gitignore --fix; npm install && eslint --fix .",
-    "type:check": "npm run generate && tsc --build"
+    "generate:api": "orval",
+    "lint:check": "npm run generate:api && knip --no-gitignore && eslint --max-warnings=0 .",
+    "lint:fix": "npm run generate:api && knip --no-gitignore --fix; npm install && eslint --fix .",
+    "type:check": "npm run generate:api && tsc --build"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.9",
