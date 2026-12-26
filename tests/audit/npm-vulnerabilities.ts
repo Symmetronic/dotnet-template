@@ -1,8 +1,7 @@
+import { NPM_PACKAGE_DIRECTORIES } from "#/utils/npm-packages.ts";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { z } from "zod";
-
-const NPM_PACKAGE_DIRECTORIES = [".", "frontend", "tests"] as const;
 
 const auditReport = z.object({
   vulnerabilities: z.record(
