@@ -1,3 +1,4 @@
 {
-  "*": "prettier --write --ignore-unknown"
+  "*": "prettier --write --ignore-unknown",
+  "backend/**/*.{config,cs,csproj,props,slnx,targets}": "sh -c 'cd backend && dotnet csharpier format \"$@\"' --"
 }
