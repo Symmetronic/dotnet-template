@@ -7,29 +7,21 @@ permissions:
 jobs:
   ports:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
-        runner: [1, 2, 3, 4]
+        runner: [1, 2, 3, 4, 5, 6]
     steps:
-      - name: Listeners at start
+      - name: Publish on loopback next to a listener on 127.0.0.2:443
         run: |
-          uptime
-          sudo ss -Hlntup
-      - uses: docker/setup-buildx-action@v4
-      - name: Watch port 443
-        run: |
-          for i in $(seq 1 30); do
-            l=$(sudo ss -Hlntup '( sport = :443 or sport = :80 )')
-            [ -n "$l" ] && { date; echo "$l"; break; }
-            sleep 5
-          done
-          echo "--- connections with local port 443"
-          sudo ss -Hantup '( sport = :443 )' || true
-          for p in $(sudo ss -Hlntup '( sport = :443 )' | grep -oP 'pid=\K\d+' | sort -u); do
-            ps -o pid,ppid,user,lstart,args -p "$p"; cat "/proc/$p/cgroup"
-            systemctl status "$p" --no-pager | head -20 || true
-          done
-      - name: Publish port 443
-        run: docker run --rm -p 80:80 -p 443:443 -p 443:443/udp caddy:2.11.9-alpine caddy version
+          if sudo ss -Hlnt '( sport = :443 )' | grep -q 127.0.0.2; then echo "RESULT listener=github"; else
+            echo "RESULT listener=simulated"
+            sudo python3 -m http.server 443 --bind 127.0.0.2 >/dev/null 2>&1 &
+            sleep 2
+          fi
+          docker run -d --name all -p 443:443 caddy:2.11.9-alpine >/dev/null 2>&1 && echo "RESULT all=ok" || echo "RESULT all=conflict"
+          docker rm -f all >/dev/null
+          docker run -d -p 127.0.0.1:80:80 -p 127.0.0.1:443:443 -p 127.0.0.1:443:443/udp caddy:2.11.9-alpine >/dev/null
+          sleep 2
+          echo "RESULT loopback http=$(curl -s -o /dev/null -w '%{http_code}' http://localhost)"
