@@ -10,3 +10,4 @@ STD0005 | CodingStandards | Error | NoNestedTernariesAnalyzer
 STD0006 | CodingStandards | Error | ModuleInterfaceAnalyzer
 STD0007 | CodingStandards | Error | ModuleValidationAnalyzer
 STD0008 | CodingStandards | Error | NoNullForgivingAnalyzer
+STD0009 | CodingStandards | Error | NoBlockingAwaitersAnalyzer
