@@ -7,3 +7,6 @@ STD0002 | CodingStandards | Error | NoMagicNumbersAnalyzer
 STD0003 | CodingStandards | Error | NoSuppressionsAnalyzer
 STD0004 | CodingStandards | Error | MaxDepthAnalyzer
 STD0005 | CodingStandards | Error | NoNestedTernariesAnalyzer
+STD0006 | CodingStandards | Error | ModuleInterfaceAnalyzer
+STD0007 | CodingStandards | Error | ModuleValidationAnalyzer
+STD0008 | CodingStandards | Error | NoNullForgivingAnalyzer

@@ -56,7 +56,6 @@ dotnet_diagnostic.MA0121.severity = error
 dotnet_diagnostic.MA0155.severity = error
 dotnet_diagnostic.MA0167.severity = error
 dotnet_diagnostic.MA0172.severity = error
-dotnet_diagnostic.MA0191.severity = error
 dotnet_diagnostic.MA0243.severity = error
 dotnet_diagnostic.RS0030.severity = error
 
@@ -64,6 +63,9 @@ dotnet_diagnostic.CA1508.severity = none
 dotnet_diagnostic.CA1812.severity = none
 dotnet_diagnostic.CA1815.severity = none
 dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.IDE0010.severity = none
+dotnet_diagnostic.IDE0055.severity = none
+dotnet_diagnostic.IDE0072.severity = none
 dotnet_diagnostic.MA0004.severity = none
 
 [tests/**.cs]
