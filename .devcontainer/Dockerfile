@@ -6,7 +6,7 @@ FROM mcr.microsoft.com/playwright:v1.66.1-resolute AS chromium
 
 RUN mv /ms-playwright/chromium-* /chromium
 
-FROM mcr.microsoft.com/devcontainers/dotnet:11.0-resolute
+FROM mcr.microsoft.com/devcontainers/dotnet:3.0.1-11.0-resolute
 
 ARG USERNAME="vscode"
 

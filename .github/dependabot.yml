@@ -54,6 +54,10 @@ updates:
       interval: "daily"
     cooldown:
       default-days: 7
+    groups:
+      postgres:
+        patterns:
+          - "postgres"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
