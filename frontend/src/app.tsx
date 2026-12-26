@@ -1,27 +1,30 @@
 import { useGetHealth } from "#/src/api/generated/client.ts";
 import { GetHealthResponse } from "#/src/api/generated/schemas/schemas.ts";
-import { Badge } from "#/src/components/ui/badge.tsx";
 import type { ReactElement } from "react";
 
 function HealthBadge(): ReactElement {
   const { data: response, isPending } = useGetHealth();
 
   if (isPending) {
-    return <Badge variant="secondary">checking</Badge>;
+    return <span className="badge badge-neutral">checking</span>;
   }
 
   const health = GetHealthResponse.safeParse(response?.data);
 
   if (!health.success) {
-    return <Badge variant="destructive">unreachable</Badge>;
+    return <span className="badge badge-error">unreachable</span>;
   }
 
   const { status } = health.data;
 
   return (
-    <Badge variant={status === "healthy" ? "default" : "destructive"}>
+    <span
+      className={
+        status === "healthy" ? "badge badge-success" : "badge badge-error"
+      }
+    >
       {status}
-    </Badge>
+    </span>
   );
 }
 
