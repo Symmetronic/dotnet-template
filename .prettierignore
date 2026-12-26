@@ -5,3 +5,4 @@ bin/
 obj/
 packages.lock.json
 package-lock.json
+AnalyzerReleases.*.md

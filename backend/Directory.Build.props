@@ -24,4 +24,12 @@
   <ItemGroup>
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
   </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Analyzers'">
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)tools/Analyzers/Analyzers.csproj"
+      OutputItemType="Analyzer"
+      PrivateAssets="all"
+      ReferenceOutputAssembly="false"
+    />
+  </ItemGroup>
 </Project>
