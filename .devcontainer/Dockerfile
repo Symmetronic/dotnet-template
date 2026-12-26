@@ -1,6 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:11.0.101-resolute AS dotnet
 
-FROM node:26-trixie-slim AS node
+FROM node:26.15.1-trixie-slim AS node
 
 FROM mcr.microsoft.com/playwright:v1.66.1-resolute AS chromium
 
