@@ -28,7 +28,7 @@ services:
       - no-new-privileges:true
     healthcheck:
       test:
-        ["CMD", "wget", "--quiet", "--spider", "http://localhost:2019/config/"]
+        ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:2019/config/"]
       interval: 5s
       timeout: 5s
       retries: 12

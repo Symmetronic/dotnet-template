@@ -22,6 +22,7 @@ const FILES_WITH_SDK_IMAGE = [
 const service = z.object({
   cap_drop: z.array(z.string()).default([]),
   environment: z.record(z.string(), z.string()).default({}),
+  healthcheck: z.object({ test: z.array(z.string()) }).optional(),
   ports: z.array(z.string()).default([]),
   read_only: z.boolean().default(false),
   security_opt: z.array(z.string()).default([]),
@@ -82,6 +83,15 @@ describe("production environment", () => {
       assert.ok(read_only);
       assert.deepEqual(cap_drop, ["ALL"]);
       assert.deepEqual(security_opt, ["no-new-privileges:true"]);
+    }
+  });
+
+  it("checks health over IPv4, because localhost may resolve to an IPv6 address without listener", () => {
+    for (const { healthcheck } of [services.frontend, services.postgres]) {
+      const command = healthcheck?.test.join(" ") ?? "";
+
+      assert.match(command, /127\.0\.0\.1/u);
+      assert.doesNotMatch(command, /localhost/u);
     }
   });
 
