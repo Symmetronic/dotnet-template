@@ -6,6 +6,7 @@ IFS=$'\n\t'
 
 readonly ALLOWLISTED_HOSTS=(
   "api.anthropic.com"
+  "api.nuget.org"
   "registry.npmjs.org"
   "marketplace.visualstudio.com"
   "update.code.visualstudio.com"
@@ -90,16 +91,17 @@ add_allowlisted_hosts() {
   done
 }
 
-allow_host_network() {
-  local host_ip host_network
-  host_ip="$(ip route | awk '/^default/ { print $3; exit }')"
-  if [ -z "$host_ip" ]; then
-    echo "Failed to detect the host IP." >&2
+allow_container_networks() {
+  local networks network
+  networks="$(ip -4 route show scope link | awk '{ print $1 }')"
+  if [ -z "$networks" ]; then
+    echo "Failed to detect the container networks." >&2
     exit 1
   fi
-  host_network="$(printf '%s' "$host_ip" | sed 's/\.[0-9]*$/.0\/24/')"
-  iptables -A INPUT -s "$host_network" -j ACCEPT
-  iptables -A OUTPUT -d "$host_network" -j ACCEPT
+  for network in $networks; do
+    iptables -A INPUT -s "$network" -j ACCEPT
+    iptables -A OUTPUT -d "$network" -j ACCEPT
+  done
 }
 
 deny_everything_else() {
@@ -135,7 +137,7 @@ allow_dns_and_loopback
 ipset create "$ALLOWLIST_IP_SET" hash:net
 add_github_ip_ranges
 add_allowlisted_hosts
-allow_host_network
+allow_container_networks
 deny_everything_else
 verify_firewall
 echo "Firewall active: outbound traffic is limited to the allowlist."

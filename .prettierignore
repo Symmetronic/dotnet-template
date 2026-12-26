@@ -1,0 +1,7 @@
+/frontend/
+/tests/
+/backend/openapi/
+bin/
+obj/
+packages.lock.json
+package-lock.json

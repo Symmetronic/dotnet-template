@@ -1,23 +1,20 @@
 {
   "name": "Dev Container",
-  "build": {
-    "dockerfile": "Dockerfile",
-    "args": {
-      "USERNAME": "node"
-    }
-  },
-  "runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW"],
+  "dockerComposeFile": "compose.yaml",
+  "service": "app",
+  "workspaceFolder": "/workspace",
   "portsAttributes": {
-    "8080": {
+    "5173": {
       "label": "Application",
       "onAutoForward": "openBrowserOnce"
     }
   },
-  "workspaceFolder": "/workspace",
-  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
   "mounts": [
-    "source=claude-config-${devcontainerId},target=/home/node/.claude,type=volume",
-    "source=node-modules-${devcontainerId},target=/workspace/node_modules,type=volume"
+    "source=claude-config-${devcontainerId},target=/home/vscode/.claude,type=volume",
+    "source=nuget-${devcontainerId},target=/home/vscode/.nuget,type=volume",
+    "source=node-modules-${devcontainerId},target=/workspace/node_modules,type=volume",
+    "source=frontend-node-modules-${devcontainerId},target=/workspace/frontend/node_modules,type=volume",
+    "source=tests-node-modules-${devcontainerId},target=/workspace/tests/node_modules,type=volume"
   ],
   "postCreateCommand": "bash .devcontainer/scripts/post-create.sh",
   "postStartCommand": "bash .devcontainer/scripts/post-start.sh",
@@ -26,22 +23,30 @@
     "vscode": {
       "extensions": [
         "anthropic.claude-code",
+        "bradlc.vscode-tailwindcss",
+        "csharpier.csharpier-vscode",
         "dbaeumer.vscode-eslint",
-        "esbenp.prettier-vscode"
+        "esbenp.prettier-vscode",
+        "ms-dotnettools.csharp"
       ],
       "settings": {
         "claudeCode.allowDangerouslySkipPermissions": true,
         "claudeCode.initialPermissionMode": "bypassPermissions",
+        "dotnet.defaultSolution": "backend/App.slnx",
         "editor.codeActionsOnSave": {
           "source.fixAll.eslint": "explicit"
         },
         "editor.formatOnSave": true,
         "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "eslint.workingDirectories": ["frontend", "tests"],
         "git.autofetch": true,
         "telemetry.telemetryLevel": "off",
         "ts.preferences.importModuleSpecifier": "non-relative",
         "[css]": {
           "editor.defaultFormatter": "esbenp.prettier-vscode"
+        },
+        "[csharp]": {
+          "editor.defaultFormatter": "csharpier.csharpier-vscode"
         },
         "[html]": {
           "editor.defaultFormatter": "esbenp.prettier-vscode"
