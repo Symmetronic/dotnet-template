@@ -21,6 +21,17 @@ Concrete rules live in the tool configuration files and scripts. This document c
 - **Test the interface.** Tests use only a module's public interface and assert observable effects — return values, outputs, state visible to callers — never how they come about.
 - **Ubiquitous language.** One concept, one term, everywhere: code, tests, docs. No synonyms.
 
+## Structure
+
+- **Independent parts.** `backend/`, `frontend/` and `tests/` do not depend on each other. Only the OpenAPI description in `backend/openapi/` connects backend and frontend.
+- **Modules.** One project per module under `backend/src/`. Its only public class `<Module>Module` offers `Add<Module>(...)` and `Map<Module>(...)`. Modules talk to each other only through public interfaces and never touch another module's tables.
+- **Slices.** One slice per use case, in one file. Name request and response types after the slice, e.g. `CreateOrderRequest`: types with the same name silently overwrite each other in the OpenAPI description.
+- **Requests.** Requests are `record` types with `required` properties. Attributes on constructor parameters are missing in the OpenAPI description.
+- **Business rules.** They live in the entities. Expected errors are return values of a `union` type.
+- **Frameworks.** ASP.NET Core and EF Core are frameworks and are not wrapped.
+- **Backend tests.** They use the HTTP interface, never a module's internals.
+- **Lint rules in `tests/`.** They may be relaxed when that makes tests more readable. The reason goes in the commit message.
+
 ## Working rules
 
 - Work inside the project's pinned environment.
