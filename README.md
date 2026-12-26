@@ -64,7 +64,7 @@ This template is a starting point. Adjust tools, rules and settings to your proj
 - Require a pull request, 0 approvals, squash only. Approvals would block Dependabot auto-merge.
 - Require status checks `continuous-integration` and `production`, branches up to date before merging.
 
-**Security:** enable Dependabot security updates, secret scanning and push protection.
+**Security:** enable Dependabot security updates, secret scanning and push protection. Enable CodeQL with **Default setup**; it is free for public repositories, private ones need a paid license.
 
 ## Updating dependencies
 
