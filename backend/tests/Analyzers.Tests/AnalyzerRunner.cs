@@ -24,7 +24,8 @@ internal static class AnalyzerRunner
 
     public static async Task<IReadOnlyList<string>> ReportedRules<TAnalyzer>(
         string source,
-        string path = "Source.cs"
+        string path = "Source.cs",
+        params AdditionalText[] additionalFiles
     )
         where TAnalyzer : DiagnosticAnalyzer, new()
     {
@@ -49,7 +50,7 @@ internal static class AnalyzerRunner
         );
 
         var diagnostics = await compilation
-            .WithAnalyzers([new TAnalyzer()])
+            .WithAnalyzers([new TAnalyzer()], new AnalyzerOptions([.. additionalFiles]))
             .GetAnalyzerDiagnosticsAsync(cancellationToken);
 
         return [.. diagnostics.Select(diagnostic => diagnostic.Id)];

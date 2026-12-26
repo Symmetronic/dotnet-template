@@ -25,7 +25,6 @@
   </ItemGroup>
   <ItemGroup>
     <GlobalPackageReference Include="Meziantou.Analyzer" Version="[3.0.359]" />
-    <GlobalPackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="[5.6.0]" />
   </ItemGroup>
   <ItemGroup>
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />

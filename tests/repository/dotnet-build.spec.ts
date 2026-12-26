@@ -11,12 +11,7 @@ interface Violation {
 
 const PROJECT = "Fixture/Fixture.csproj";
 
-const PROJECT_FILE = `<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
-  </ItemGroup>
-</Project>
+const PROJECT_FILE = `<Project Sdk="Microsoft.NET.Sdk" />
 `;
 
 const PROJECT_WITH_MSBUILD_WARNING = `<Project Sdk="Microsoft.NET.Sdk">
@@ -190,6 +185,53 @@ const BANNED_EXPRESSIONS = [
   `context.Database.ExecuteSqlRawAsync("", new List<object>(), token)`,
 ] as const;
 
+const ENTITY_FRAMEWORK_STAND_IN = `namespace Microsoft.EntityFrameworkCore.Infrastructure
+{
+    public class DatabaseFacade;
+}
+
+namespace Microsoft.EntityFrameworkCore
+{
+    using Microsoft.EntityFrameworkCore.Infrastructure;
+
+    public class DbSet<TEntity>;
+
+    public class DbContext
+    {
+        public DatabaseFacade Database { get; } = new();
+
+        public DbSet<TEntity> Set<TEntity>() => new();
+    }
+
+    public static class RelationalQueryableExtensions
+    {
+        public static IQueryable<TEntity> FromSqlRaw<TEntity>(this DbSet<TEntity> source, string sql, params object[] parameters) =>
+            throw new NotSupportedException();
+    }
+
+    public static class RelationalDatabaseFacadeExtensions
+    {
+        public static IQueryable<TResult> SqlQueryRaw<TResult>(this DatabaseFacade database, string sql, params object[] parameters) =>
+            throw new NotSupportedException();
+
+        public static int ExecuteSqlRaw(this DatabaseFacade database, string sql, params object[] parameters) =>
+            throw new NotSupportedException();
+
+        public static int ExecuteSqlRaw(this DatabaseFacade database, string sql, IEnumerable<object> parameters) =>
+            throw new NotSupportedException();
+
+        public static Task<int> ExecuteSqlRawAsync(this DatabaseFacade database, string sql, params object[] parameters) =>
+            throw new NotSupportedException();
+
+        public static Task<int> ExecuteSqlRawAsync(this DatabaseFacade database, string sql, CancellationToken token) =>
+            throw new NotSupportedException();
+
+        public static Task<int> ExecuteSqlRawAsync(this DatabaseFacade database, string sql, IEnumerable<object> parameters, CancellationToken token) =>
+            throw new NotSupportedException();
+    }
+}
+`;
+
 const CLEAN_SOURCE = `namespace Fixture;
 
 public static class Sample
@@ -256,6 +298,7 @@ internal static class Banned${String(index)}
 describe(".NET build", () => {
   const violations = buildBackendFixture(PROJECT, {
     [PROJECT]: PROJECT_FILE,
+    "Fixture/EntityFrameworkStandIn.cs": ENTITY_FRAMEWORK_STAND_IN,
     ...Object.fromEntries(
       VIOLATIONS.map(({ source }, index) => [
         `Fixture/${violationFile(index)}`,
@@ -293,7 +336,7 @@ describe(".NET build", () => {
     it(`rejects ${expression}`, () => {
       const errors = violations.errorsIn(bannedFile(index));
 
-      assert.ok(errors.includes("RS0030"), errors.join());
+      assert.ok(errors.includes("STD0010"), errors.join());
     });
   }
 
