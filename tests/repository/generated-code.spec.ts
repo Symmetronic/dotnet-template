@@ -1,5 +1,8 @@
 import { createFixtureProject } from "#/utils/fixture-project.ts";
-import { readRepositoryJson } from "#/utils/repository-files.ts";
+import {
+  listRepositoryFiles,
+  readRepositoryJson,
+} from "#/utils/repository-files.ts";
 import assert from "node:assert/strict";
 import { chmodSync } from "node:fs";
 import { join } from "node:path";
@@ -10,16 +13,13 @@ const EXECUTABLE = 0o755;
 
 const CHECK_SCRIPT = "scripts/check-generated-code.sh";
 
-const GENERATED_FILES = {
-  "backend/openapi/openapi.json": "committed",
-  "frontend/src/api/generated/health.ts": "committed",
-} as const;
+const OPENAPI_DOCUMENT = "backend/openapi/openapi.json";
 
-function checkGeneratedCode(generatorCommand: string): number | null {
+function checkOpenApiDocument(generatorCommand: string): number | null {
   using fixture = createFixtureProject({
     filesCopiedFromRepository: [CHECK_SCRIPT],
     filesToWrite: {
-      ...GENERATED_FILES,
+      [OPENAPI_DOCUMENT]: "committed",
       "node_modules/.bin/npm": `#!/bin/sh\n${generatorCommand}\n`,
     },
   });
@@ -29,16 +29,24 @@ function checkGeneratedCode(generatorCommand: string): number | null {
   return fixture.run("sh", [CHECK_SCRIPT]).status;
 }
 
+describe("generated API client", () => {
+  it("is not committed, because every command that needs it generates it", () => {
+    assert.deepEqual(listRepositoryFiles("frontend/src/api/generated/**"), []);
+  });
+});
+
 describe("npm run generate:check", () => {
-  it("passes when the committed code is current", () => {
-    assert.equal(checkGeneratedCode("true"), 0);
+  it("passes when the committed OpenAPI description is current", () => {
+    assert.equal(checkOpenApiDocument("true"), 0);
   });
 
   it("fails when generating changes, adds or removes a file, so that backend and frontend cannot drift apart", () => {
-    for (const file of Object.keys(GENERATED_FILES)) {
-      assert.equal(checkGeneratedCode(`echo changed > ${file}`), 1);
-      assert.equal(checkGeneratedCode(`echo added > ${file}.new`), 1);
-      assert.equal(checkGeneratedCode(`rm ${file}`), 1);
+    for (const command of [
+      `echo changed > ${OPENAPI_DOCUMENT}`,
+      `echo added > ${OPENAPI_DOCUMENT}.new`,
+      `rm ${OPENAPI_DOCUMENT}`,
+    ]) {
+      assert.equal(checkOpenApiDocument(command), 1);
     }
   });
 

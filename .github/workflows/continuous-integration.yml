@@ -82,7 +82,10 @@ jobs:
       - name: Build production images for all architectures
         run: |
           for service in backend frontend; do
-            docker buildx build --platform linux/amd64,linux/arm64 "$service"
+            docker buildx build \
+              --platform linux/amd64,linux/arm64 \
+              --build-context openapi=backend/openapi \
+              "$service"
           done
 
       - name: Generate database password

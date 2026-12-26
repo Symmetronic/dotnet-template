@@ -27,15 +27,15 @@ The only feature is a health check that runs through all layers. It shows how th
 
 Run everything inside the Dev Container. Outside it, `npm` fails on purpose.
 
-| Command               | Purpose                                                                |
-| --------------------- | ---------------------------------------------------------------------- |
-| `npm run dev`         | Backend and frontend with hot reload                                   |
-| `npm run verify`      | Generated code, format, type, lint and license checks, tests and build |
-| `npm run fix`         | Auto-fix lint and format issues                                        |
-| `npm run generate`    | Regenerate the OpenAPI description and the API client                  |
-| `npm test`            | Tests only                                                             |
-| `npm run audit:check` | Known vulnerabilities in dependencies                                  |
-| `npm run audit:age`   | NuGet packages younger than 7 days                                     |
+| Command               | Purpose                                                                     |
+| --------------------- | --------------------------------------------------------------------------- |
+| `npm run dev`         | Backend and frontend with hot reload                                        |
+| `npm run verify`      | OpenAPI description, format, type, lint and license checks, tests and build |
+| `npm run fix`         | Auto-fix lint and format issues                                             |
+| `npm run generate`    | Regenerate the OpenAPI description and the API client                       |
+| `npm test`            | Tests only                                                                  |
+| `npm run audit:check` | Known vulnerabilities in dependencies                                       |
+| `npm run audit:age`   | NuGet packages younger than 7 days                                          |
 
 If NuGet or npm stops being reachable, their IP addresses have probably changed. `sudo /usr/local/bin/init-firewall.sh` updates the firewall.
 
@@ -127,7 +127,7 @@ Claude Code runs with `bypassPermissions`, so it works without prompts. This is 
 | `npm` works only with the registry set by the container                                 | Dependencies are installed only inside the sandbox          |
 | Compiler and analyzer warnings are errors, suppressions are forbidden                   | Agents cannot silence a check                               |
 | Own analyzers check the public interface and the validation of every module             | Module boundaries hold without review                       |
-| Generated code is regenerated and compared                                              | Backend and frontend cannot drift apart                     |
+| OpenAPI description is regenerated and compared; the API client is generated from it    | Backend and frontend cannot drift apart                     |
 | Audits fail on every known vulnerability and on incomplete reports                      | A missing result never passes as a clean one                |
 | Production publishes only Caddy and has no default password                             | Backend and database stay unreachable from outside          |
 | CI runs in the same container image with read-only token and no persisted credentials   | Same checks everywhere, minimal privileges                  |
