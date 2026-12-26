@@ -1,0 +1,35 @@
+name: Port diagnosis (temporary)
+on:
+  push:
+    branches: [claude/sleepy-mayer-npz9q4]
+permissions:
+  contents: read
+jobs:
+  ports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [1, 2, 3, 4]
+    steps:
+      - name: Listeners at start
+        run: |
+          uptime
+          sudo ss -Hlntup
+      - uses: docker/setup-buildx-action@v4
+      - name: Watch port 443
+        run: |
+          for i in $(seq 1 30); do
+            l=$(sudo ss -Hlntup '( sport = :443 or sport = :80 )')
+            [ -n "$l" ] && { date; echo "$l"; break; }
+            sleep 5
+          done
+          echo "--- connections with local port 443"
+          sudo ss -Hantup '( sport = :443 )' || true
+          for p in $(sudo ss -Hlntup '( sport = :443 )' | grep -oP 'pid=\K\d+' | sort -u); do
+            ps -o pid,ppid,user,lstart,args -p "$p"; cat "/proc/$p/cgroup"
+            systemctl status "$p" --no-pager | head -20 || true
+          done
+      - name: Publish port 443
+        run: docker run --rm -p 80:80 -p 443:443 -p 443:443/udp caddy:2.11.9-alpine caddy version
