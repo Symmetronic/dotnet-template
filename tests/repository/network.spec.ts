@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 const CONNECTION_TIMEOUT_MS = 5_000;
@@ -32,6 +32,19 @@ describe("network", () => {
   it(".devcontainer firewall lets hosts on the allowlist through, so that the toolchain keeps working", async () => {
     for (const url of URLS_ON_ALLOWLIST) {
       assert.equal(await isReachable(url), true, url);
+    }
+  });
+
+  it(".devcontainer firewall pins hosts to the addresses it lets through, so that DNS changes do not block them", () => {
+    const pinnedHosts = new Set(
+      readFileSync("/etc/hosts", "utf8")
+        .split("\n")
+        .filter((line) => line.endsWith("# pinned by init-firewall.sh"))
+        .map((line) => line.split(/\s+/u)[1]),
+    );
+
+    for (const url of URLS_ON_ALLOWLIST) {
+      assert.ok(pinnedHosts.has(new URL(url).hostname), url);
     }
   });
 

@@ -13,6 +13,7 @@ readonly ALLOWLISTED_HOSTS=(
   "vscode.blob.core.windows.net"
 )
 readonly ALLOWLIST_IP_SET="allowlist"
+readonly PINNED_HOST_MARKER="# pinned by init-firewall.sh"
 readonly DOCKER_DNS_IP="127.0.0.11"
 readonly CONNECTION_TIMEOUT_SECONDS=5
 readonly URL_OUTSIDE_ALLOWLIST="https://example.com"
@@ -77,8 +78,20 @@ add_github_ip_ranges() {
     done
 }
 
+unpin_hosts() {
+  local other_hosts
+  other_hosts="$(grep --invert-match --fixed-strings "$PINNED_HOST_MARKER" /etc/hosts)"
+  printf '%s\n' "$other_hosts" > /etc/hosts
+}
+
+pin_host() {
+  local host="$1" ip="$2"
+  printf '%s\t%s %s\n' "$ip" "$host" "$PINNED_HOST_MARKER" >> /etc/hosts
+}
+
 add_allowlisted_hosts() {
   local host ips ip
+  unpin_hosts
   for host in "${ALLOWLISTED_HOSTS[@]}"; do
     ips="$(dig +noall +answer A "$host" | awk '$4 == "A" { print $5 }')"
     if [ -z "$ips" ]; then
@@ -87,6 +100,7 @@ add_allowlisted_hosts() {
     fi
     for ip in $ips; do
       ipset add "$ALLOWLIST_IP_SET" "$ip" -exist
+      pin_host "$host" "$ip"
     done
   done
 }
