@@ -92,7 +92,11 @@ jobs:
         run: echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
 
       - name: Start production environment
-        run: docker compose --file compose.production.yaml up --build --detach --wait
+        run: |
+          docker compose \
+            --file compose.production.yaml \
+            --file .github/compose.loopback.yaml \
+            up --build --detach --wait
 
       - name: Hand workspace to container user
         run: |
