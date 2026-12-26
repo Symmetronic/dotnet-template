@@ -13,13 +13,13 @@ const EXECUTABLE = 0o755;
 
 const CHECK_SCRIPT = "scripts/check-generated-code.sh";
 
-const OPENAPI_DOCUMENT = "backend/openapi/openapi.json";
+const OPENAPI_DESCRIPTION = "backend/openapi/openapi.json";
 
-function checkOpenApiDocument(generatorCommand: string): number | null {
+function checkOpenApiDescription(generatorCommand: string): number | null {
   using fixture = createFixtureProject({
     filesCopiedFromRepository: [CHECK_SCRIPT],
     filesToWrite: {
-      [OPENAPI_DOCUMENT]: "committed",
+      [OPENAPI_DESCRIPTION]: "committed",
       "node_modules/.bin/npm": `#!/bin/sh\n${generatorCommand}\n`,
     },
   });
@@ -37,16 +37,16 @@ describe("generated API client", () => {
 
 describe("npm run generate:check", () => {
   it("passes when the committed OpenAPI description is current", () => {
-    assert.equal(checkOpenApiDocument("true"), 0);
+    assert.equal(checkOpenApiDescription("true"), 0);
   });
 
   it("fails when generating changes, adds or removes a file, so that backend and frontend cannot drift apart", () => {
     for (const command of [
-      `echo changed > ${OPENAPI_DOCUMENT}`,
-      `echo added > ${OPENAPI_DOCUMENT}.new`,
-      `rm ${OPENAPI_DOCUMENT}`,
+      `echo changed > ${OPENAPI_DESCRIPTION}`,
+      `echo added > ${OPENAPI_DESCRIPTION}.new`,
+      `rm ${OPENAPI_DESCRIPTION}`,
     ]) {
-      assert.equal(checkOpenApiDocument(command), 1);
+      assert.equal(checkOpenApiDescription(command), 1);
     }
   });
 
