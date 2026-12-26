@@ -10,11 +10,11 @@ A GitHub template for fullstack applications with .NET and React, built with AI 
 
 [CODING_STANDARDS.md](CODING_STANDARDS.md) covers the principles and rules that follow from these goals.
 
-| Directory   | Content                                                                |
-| ----------- | ---------------------------------------------------------------------- |
-| `backend/`  | ASP.NET Core Minimal API, PostgreSQL, own analyzers in `tools/`        |
-| `frontend/` | React, Vite, Tailwind CSS, API client generated from the OpenAPI file  |
-| `tests/`    | End-to-end tests, tests of the repository's protections, audit scripts |
+| Directory   | Content                                                                      |
+| ----------- | ---------------------------------------------------------------------------- |
+| `backend/`  | ASP.NET Core Minimal API, PostgreSQL, own analyzers in `tools/`              |
+| `frontend/` | React, Vite, Tailwind CSS, API client generated from the OpenAPI description |
+| `tests/`    | End-to-end tests, tests of the repository's protections, audit scripts       |
 
 The only feature is a health check that runs through all layers. It shows how the parts connect.
 

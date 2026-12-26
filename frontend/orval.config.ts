@@ -1,10 +1,10 @@
 import { defineConfig } from "orval";
 
-const OPENAPI_DOCUMENT = "../backend/openapi/openapi.json";
+const OPENAPI_DESCRIPTION = "../backend/openapi/openapi.json";
 
 export default defineConfig({
   client: {
-    input: OPENAPI_DOCUMENT,
+    input: OPENAPI_DESCRIPTION,
     output: {
       target: "src/api/generated/client.ts",
       schemas: "src/api/generated/models",
@@ -14,7 +14,7 @@ export default defineConfig({
     },
   },
   schemas: {
-    input: OPENAPI_DOCUMENT,
+    input: OPENAPI_DESCRIPTION,
     output: {
       target: "src/api/generated/schemas/schemas.ts",
       client: "zod",
