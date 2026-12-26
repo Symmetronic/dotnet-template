@@ -12,17 +12,17 @@
     "node": ">=26"
   },
   "scripts": {
-    "build": "npm run generate && vite build",
+    "build": "npm run generate:api && vite build",
     "check": "npm run format:check && npm run type:check && npm run lint:check && npm run license:check",
-    "dev": "npm run generate && vite",
+    "dev": "npm run generate:api && vite",
     "fix": "npm run lint:fix; npm run format:fix",
     "format:check": "prettier --check .",
     "format:fix": "prettier --write .",
-    "generate": "orval",
+    "generate:api": "orval",
     "license:check": "license-checker-rseidelsohn --excludePrivatePackages --excludePackages \"axe-core\" --excludePackagesStartingWith \"lightningcss\" --summary --onlyAllow \"0BSD;Apache-2.0;BSD-2-Clause;BSD-3-Clause;BlueOak-1.0.0;CC-BY-3.0;CC-BY-4.0;CC0-1.0;ISC;MIT;Python-2.0;Unlicense;Zlib\"",
-    "lint:check": "npm run generate && knip --no-gitignore && eslint --max-warnings=0 .",
-    "lint:fix": "npm run generate && knip --no-gitignore --fix; npm install && eslint --fix .",
-    "type:check": "npm run generate && tsc --build"
+    "lint:check": "npm run generate:api && knip --no-gitignore && eslint --max-warnings=0 .",
+    "lint:fix": "npm run generate:api && knip --no-gitignore --fix; npm install && eslint --fix .",
+    "type:check": "npm run generate:api && tsc --build"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.9",

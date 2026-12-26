@@ -22,7 +22,7 @@
     "format:check:backend": "cd backend && dotnet csharpier check .",
     "format:fix": "prettier --write . && npm run format:fix:backend && npm --prefix frontend run format:fix && npm --prefix tests run format:fix",
     "format:fix:backend": "cd backend && dotnet csharpier format .",
-    "generate": "npm run generate:openapi && npm --prefix frontend run generate",
+    "generate": "npm run generate:openapi && npm --prefix frontend run generate:api",
     "generate:check": "sh scripts/check-generated-code.sh",
     "generate:openapi": "cd backend && dotnet build src/Host --no-incremental",
     "license:check": "npm run license:check:root && npm run license:check:backend && npm --prefix frontend run license:check && npm --prefix tests run license:check",
