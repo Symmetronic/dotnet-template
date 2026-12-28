@@ -1,5 +1,5 @@
-import { findPackagesBelowMinimumAge } from "#/audit/nuget-package-age.ts";
-import { REPOSITORY_DIRECTORY } from "#/utils/repository-directory.ts";
+import { findPackagesBelowMinimumAge } from "#/scripts/audit/nuget-package-age.ts";
+import { REPOSITORY_DIRECTORY } from "#/scripts/utils/repository-directory.ts";
 
 const [, , repositoryDirectory = REPOSITORY_DIRECTORY] = process.argv;
 

@@ -8,35 +8,16 @@ interface Formatter {
   readonly formats: (file: string) => boolean;
 }
 
-const PACKAGES_WITH_OWN_FORMATTING = ["frontend", "tests"] as const;
-
 const CSHARPIER_FILE =
   /^backend\/.*\.(?:config|cs|csproj|props|slnx|targets)$/u;
-
-const PRETTIER_ARGS = [
-  "--no",
-  "--",
-  "prettier",
-  "--write",
-  "--ignore-unknown",
-] as const;
 
 const FORMATTERS: readonly Formatter[] = [
   {
     command: "npx",
-    args: PRETTIER_ARGS,
+    args: ["--no", "--", "prettier", "--write", "--ignore-unknown"],
     directory: ".",
-    formats: (file) =>
-      !PACKAGES_WITH_OWN_FORMATTING.some((directory) =>
-        file.startsWith(`${directory}/`),
-      ),
+    formats: () => true,
   },
-  ...PACKAGES_WITH_OWN_FORMATTING.map((directory) => ({
-    command: "npx",
-    args: PRETTIER_ARGS,
-    directory,
-    formats: (file: string) => file.startsWith(`${directory}/`),
-  })),
   {
     command: "dotnet",
     args: ["csharpier", "format"],

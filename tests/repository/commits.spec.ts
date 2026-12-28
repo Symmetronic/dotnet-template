@@ -47,6 +47,12 @@ const UNFORMATTED_FILES: readonly UnformattedFile[] = [
     formatted: SORTED_IMPORTS,
   },
   {
+    description: "scripts and organizes their imports",
+    file: "scripts/fixture.ts",
+    unformatted: UNSORTED_IMPORTS,
+    formatted: SORTED_IMPORTS,
+  },
+  {
     description: "test files and organizes their imports",
     file: "tests/fixture.ts",
     unformatted: UNSORTED_IMPORTS,
@@ -79,8 +85,8 @@ function createRepositoryWithFormatting(
     filesCopiedFromRepository: [
       ".githooks",
       ".prettierignore",
-      ".prettierrc.json",
       "package.json",
+      "prettier.config.ts",
       "backend/.config",
       "backend/.editorconfig",
       "backend/global.json",
@@ -88,11 +94,10 @@ function createRepositoryWithFormatting(
       "frontend/package.json",
       "frontend/prettier.config.ts",
       "frontend/src/index.css",
-      "tests/git-hooks",
+      "scripts/git-hooks",
       "tests/package.json",
-      "tests/prettier.config.ts",
     ],
-    linkedNodeModules: [".", "frontend", "tests"],
+    linkNodeModules: true,
     filesToWrite,
   });
   project.run("git", ["init", "--quiet"]);

@@ -67,8 +67,6 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
   && chmod 0440 /etc/sudoers.d/init-firewall \
   && install --directory --owner="${USERNAME}" --group="${USERNAME}" \
     /workspace/node_modules \
-    /workspace/frontend/node_modules \
-    /workspace/tests/node_modules \
     "/home/${USERNAME}/.nuget" \
     "/home/${USERNAME}/.npm-global"
 

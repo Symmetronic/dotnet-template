@@ -3,16 +3,23 @@ import { createFixtureProject } from "#/utils/fixture-project.ts";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
+const SHARED_CONFIGURATION = [
+  "eslint.config.base.ts",
+  "package.json",
+  "tsconfig.base.json",
+] as const;
+
 export function lintFixture(
   packageDirectory: string,
   configurationFiles: readonly string[],
   filesToWrite: Readonly<Record<string, string>>,
 ): ReadonlyMap<string, readonly unknown[]> {
   using project = createFixtureProject({
-    filesCopiedFromRepository: configurationFiles.map((file) =>
-      join(packageDirectory, file),
-    ),
-    linkedNodeModules: [packageDirectory],
+    filesCopiedFromRepository: [
+      ...SHARED_CONFIGURATION,
+      ...configurationFiles.map((file) => join(packageDirectory, file)),
+    ],
+    linkNodeModules: true,
     filesToWrite,
     workingDirectory: packageDirectory,
   });

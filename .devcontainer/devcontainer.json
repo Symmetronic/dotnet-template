@@ -12,9 +12,7 @@
   "mounts": [
     "source=claude-config-${devcontainerId},target=/home/vscode/.claude,type=volume",
     "source=nuget-${devcontainerId},target=/home/vscode/.nuget,type=volume",
-    "source=node-modules-${devcontainerId},target=/workspace/node_modules,type=volume",
-    "source=frontend-node-modules-${devcontainerId},target=/workspace/frontend/node_modules,type=volume",
-    "source=tests-node-modules-${devcontainerId},target=/workspace/tests/node_modules,type=volume"
+    "source=node-modules-${devcontainerId},target=/workspace/node_modules,type=volume"
   ],
   "postCreateCommand": "bash .devcontainer/scripts/post-create.sh",
   "postStartCommand": "bash .devcontainer/scripts/post-start.sh",
@@ -38,7 +36,7 @@
         },
         "editor.formatOnSave": true,
         "editor.defaultFormatter": "esbenp.prettier-vscode",
-        "eslint.workingDirectories": ["frontend", "tests"],
+        "eslint.workingDirectories": [".", "frontend", "tests"],
         "git.autofetch": true,
         "telemetry.telemetryLevel": "off",
         "ts.preferences.importModuleSpecifier": "non-relative",

@@ -1,2 +1,2 @@
 #!/bin/sh
-exec node tests/git-hooks/format-staged-files.ts
+exec node scripts/git-hooks/format-staged-files.ts

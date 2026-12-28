@@ -1,4 +1,7 @@
-import { findLockedPackages, packageKey } from "#/audit/nuget-packages.ts";
+import {
+  findLockedPackages,
+  packageKey,
+} from "#/scripts/audit/nuget-packages.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";

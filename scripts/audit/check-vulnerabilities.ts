@@ -1,6 +1,6 @@
-import { findNpmVulnerabilities } from "#/audit/npm-vulnerabilities.ts";
-import { findNuGetVulnerabilities } from "#/audit/nuget-vulnerabilities.ts";
-import { REPOSITORY_DIRECTORY } from "#/utils/repository-directory.ts";
+import { findNpmVulnerabilities } from "#/scripts/audit/npm-vulnerabilities.ts";
+import { findNuGetVulnerabilities } from "#/scripts/audit/nuget-vulnerabilities.ts";
+import { REPOSITORY_DIRECTORY } from "#/scripts/utils/repository-directory.ts";
 import { parseArgs } from "node:util";
 
 const { values, positionals } = parseArgs({

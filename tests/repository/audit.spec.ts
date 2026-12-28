@@ -1,5 +1,4 @@
 import { createFixtureProject } from "#/utils/fixture-project.ts";
-import { NPM_PACKAGE_DIRECTORIES } from "#/utils/npm-packages.ts";
 import { REPOSITORY_DIRECTORY } from "#/utils/repository-directory.ts";
 import assert from "node:assert/strict";
 import type { SpawnSyncReturns } from "node:child_process";
@@ -74,7 +73,7 @@ process.stdout.write(${JSON.stringify(JSON.stringify(report))});
 }
 
 function auditScript(name: string): string {
-  return join(REPOSITORY_DIRECTORY, "tests/audit", name);
+  return join(REPOSITORY_DIRECTORY, "scripts/audit", name);
 }
 
 function checkVulnerabilities(
@@ -83,12 +82,7 @@ function checkVulnerabilities(
 ): SpawnSyncReturns<string> {
   using fixture = createFixtureProject({
     filesToWrite: {
-      ...Object.fromEntries(
-        [...NPM_PACKAGE_DIRECTORIES, "backend"].map((directory) => [
-          join(directory, "placeholder"),
-          "",
-        ]),
-      ),
+      "backend/placeholder": "",
       "node_modules/.bin/npm": printJson(npmReport),
       "node_modules/.bin/dotnet": printJson(nuGetReport),
     },
@@ -142,18 +136,14 @@ describe("npm run audit:check", () => {
     assert.equal(status, 0, stderr);
   });
 
-  it("fails on a vulnerable npm package in each of the packages", () => {
+  it("fails on a vulnerable npm package", () => {
     const { status, stdout } = checkVulnerabilities(
       NPM_REPORT_WITH_FINDING,
       NUGET_REPORT_WITHOUT_FINDINGS,
     );
 
     assert.equal(status, 1);
-    for (const directory of NPM_PACKAGE_DIRECTORIES) {
-      assert.ok(
-        stdout.includes(`npm ${directory}: vulnerable ${NPM_ADVISORY}`),
-      );
-    }
+    assert.ok(stdout.includes(`npm: vulnerable ${NPM_ADVISORY}`));
   });
 
   it("fails on a vulnerable transitive NuGet package of low severity", () => {

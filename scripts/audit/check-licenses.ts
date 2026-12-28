@@ -1,7 +1,7 @@
-import { readLicensePolicy } from "#/audit/license-policy.ts";
-import { findForbiddenNpmLicenses } from "#/audit/npm-licenses.ts";
-import { findForbiddenNuGetLicenses } from "#/audit/nuget-licenses.ts";
-import { REPOSITORY_DIRECTORY } from "#/utils/repository-directory.ts";
+import { readLicensePolicy } from "#/scripts/audit/license-policy.ts";
+import { findForbiddenNpmLicenses } from "#/scripts/audit/npm-licenses.ts";
+import { findForbiddenNuGetLicenses } from "#/scripts/audit/nuget-licenses.ts";
+import { REPOSITORY_DIRECTORY } from "#/scripts/utils/repository-directory.ts";
 
 const [, , repositoryDirectory = REPOSITORY_DIRECTORY] = process.argv;
 

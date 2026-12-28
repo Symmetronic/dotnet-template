@@ -16,7 +16,7 @@ const BUILD_OUTPUT_DIRECTORIES = new Set(["bin", "obj", "node_modules"]);
 interface FixtureProjectOptions {
   readonly filesToWrite?: Readonly<Record<string, string>>;
   readonly filesCopiedFromRepository?: readonly string[];
-  readonly linkedNodeModules?: readonly string[];
+  readonly linkNodeModules?: boolean;
   readonly workingDirectory?: string;
 }
 
@@ -31,7 +31,7 @@ interface FixtureProject extends Disposable {
 export function createFixtureProject({
   filesToWrite = {},
   filesCopiedFromRepository = [],
-  linkedNodeModules = [],
+  linkNodeModules = false,
   workingDirectory = ".",
 }: FixtureProjectOptions): FixtureProject {
   const root = mkdtempSync(join(tmpdir(), "fixture-"));
@@ -44,11 +44,10 @@ export function createFixtureProject({
       filter: (source) => !BUILD_OUTPUT_DIRECTORIES.has(basename(source)),
     });
   }
-  for (const packageDirectory of linkedNodeModules) {
-    mkdirSync(join(root, packageDirectory), { recursive: true });
+  if (linkNodeModules) {
     symlinkSync(
-      join(REPOSITORY_DIRECTORY, packageDirectory, "node_modules"),
-      join(root, packageDirectory, "node_modules"),
+      join(REPOSITORY_DIRECTORY, "node_modules"),
+      join(root, "node_modules"),
     );
   }
   for (const [file, content] of Object.entries(filesToWrite)) {
@@ -64,7 +63,7 @@ export function createFixtureProject({
         encoding: "utf8",
         env: {
           ...process.env,
-          PATH: `${join(directory, "node_modules", ".bin")}${delimiter}${process.env["PATH"] ?? ""}`,
+          PATH: `${join(root, "node_modules", ".bin")}${delimiter}${process.env["PATH"] ?? ""}`,
         },
       }),
     [Symbol.dispose]: () => {

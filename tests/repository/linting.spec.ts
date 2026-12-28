@@ -1,6 +1,8 @@
 import { createFixtureProject } from "#/utils/fixture-project.ts";
 import { lintFixture } from "#/utils/lint-fixture.ts";
+import { NPM_PACKAGE_DIRECTORIES } from "#/utils/npm-packages.ts";
 import assert from "node:assert/strict";
+import { basename, join } from "node:path";
 import { describe, it } from "node:test";
 
 interface Violation {
@@ -19,7 +21,7 @@ const IMPORTS_BETWEEN_LAYERS = [
   { from: "features/users/imports.ts", to: "app", isAllowed: false },
   { from: "components/feature.ts", to: "features/users", isAllowed: false },
   { from: "hooks/imports.ts", to: "app", isAllowed: false },
-  { from: "lib/deep/imports.ts", to: "features/orders", isAllowed: false },
+  { from: "utils/deep/imports.ts", to: "features/orders", isAllowed: false },
 ] as const;
 
 const LAYERS = [
@@ -158,7 +160,7 @@ const FRONTEND_VIOLATIONS: readonly Violation[] = [
   },
 ];
 
-const VIOLATIONS_FORBIDDEN_IN_TESTS: readonly Violation[] = [
+const VIOLATIONS_FORBIDDEN_EVERYWHERE: readonly Violation[] = [
   {
     description: "comments that disable the type checker",
     rule: "@typescript-eslint/ban-ts-comment",
@@ -205,6 +207,8 @@ const FRONTEND_CONFIGURATION = [
   "tsconfig.node.json",
 ] as const;
 
+const ROOT_CONFIGURATION = ["eslint.config.ts", "tsconfig.json"] as const;
+
 const TESTS_CONFIGURATION = [
   "eslint.config.ts",
   "package.json",
@@ -213,6 +217,10 @@ const TESTS_CONFIGURATION = [
 
 function violationFile(index: number): string {
   return `src/components/violation-${String(index)}.tsx`;
+}
+
+function scriptFile(index: number): string {
+  return `scripts/violation-${String(index)}.ts`;
 }
 
 function layerFile(file: string, index: number): string {
@@ -225,6 +233,14 @@ function violationFiles(
   return Object.fromEntries(
     violations.map(({ source }, index) => [violationFile(index), source]),
   );
+}
+
+function unusedFile(packageDirectory: string): string {
+  return join(packageDirectory, "scripts/unused.ts");
+}
+
+function unusedDependency(packageDirectory: string): string {
+  return `unused-in-${packageDirectory === "." ? "root" : packageDirectory}`;
 }
 
 describe("linting", () => {
@@ -285,16 +301,40 @@ describe("linting", () => {
     }
   });
 
+  describe("eslint.config.ts", () => {
+    const rulesByFile = lintFixture(
+      ".",
+      ROOT_CONFIGURATION,
+      Object.fromEntries(
+        VIOLATIONS_FORBIDDEN_EVERYWHERE.map(({ source }, index) => [
+          scriptFile(index),
+          source,
+        ]),
+      ),
+    );
+
+    for (const [
+      index,
+      { description, rule },
+    ] of VIOLATIONS_FORBIDDEN_EVERYWHERE.entries()) {
+      it(`rejects ${description} in scripts`, () => {
+        const rules = rulesByFile.get(scriptFile(index));
+
+        assert.ok(rules?.includes(rule), JSON.stringify(rules));
+      });
+    }
+  });
+
   describe("tests/eslint.config.ts", () => {
     const rulesByFile = lintFixture("tests", TESTS_CONFIGURATION, {
       "e2e/missing-await.spec.ts": MISSING_AWAIT,
-      ...violationFiles(VIOLATIONS_FORBIDDEN_IN_TESTS),
+      ...violationFiles(VIOLATIONS_FORBIDDEN_EVERYWHERE),
     });
 
     for (const [
       index,
       { description, rule },
-    ] of VIOLATIONS_FORBIDDEN_IN_TESTS.entries()) {
+    ] of VIOLATIONS_FORBIDDEN_EVERYWHERE.entries()) {
       it(`rejects ${description}`, () => {
         const rules = rulesByFile.get(violationFile(index));
 
@@ -312,28 +352,36 @@ describe("linting", () => {
     });
   });
 
-  for (const packageDirectory of ["frontend", "tests"]) {
-    it(`knip rejects unused files and dependencies in ${packageDirectory}`, () => {
-      using project = createFixtureProject({
-        linkedNodeModules: [packageDirectory],
-        workingDirectory: packageDirectory,
-        filesToWrite: {
-          "package.json": JSON.stringify({
-            name: "fixture",
-            type: "module",
-            private: true,
-            dependencies: { "unused-dependency": "1.0.0" },
-          }),
-          "src/index.ts": "export const value = 1;\n",
-          "src/unused.ts": "export const unused = 1;\n",
-        },
-      });
-
-      const result = project.run("knip", []);
-
-      assert.notEqual(result.status, 0);
-      assert.match(result.stdout, /src\/unused\.ts/u);
-      assert.match(result.stdout, /unused-dependency/u);
+  describe("knip.json", () => {
+    using project = createFixtureProject({
+      filesCopiedFromRepository: ["knip.json"],
+      linkNodeModules: true,
+      filesToWrite: Object.fromEntries(
+        NPM_PACKAGE_DIRECTORIES.flatMap((packageDirectory) => [
+          [
+            join(packageDirectory, "package.json"),
+            JSON.stringify({
+              name: `fixture-${basename(packageDirectory)}`,
+              type: "module",
+              private: true,
+              dependencies: { [unusedDependency(packageDirectory)]: "1.0.0" },
+              ...(packageDirectory === "." && {
+                workspaces: NPM_PACKAGE_DIRECTORIES.slice(1),
+              }),
+            }),
+          ],
+          [unusedFile(packageDirectory), "export const unused = 1;\n"],
+        ]),
+      ),
     });
-  }
+    const { status, stdout } = project.run("knip", ["--no-gitignore"]);
+
+    for (const packageDirectory of NPM_PACKAGE_DIRECTORIES) {
+      it(`rejects unused files and dependencies in ${packageDirectory}`, () => {
+        assert.notEqual(status, 0);
+        assert.ok(stdout.includes(unusedFile(packageDirectory)), stdout);
+        assert.ok(stdout.includes(unusedDependency(packageDirectory)), stdout);
+      });
+    }
+  });
 });

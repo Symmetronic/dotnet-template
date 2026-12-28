@@ -52,7 +52,7 @@ const PERMISSIVE_LICENSE_URL =
   "https://github.com/dotnet/standard/blob/master/LICENSE.TXT";
 
 interface LicenseFixture {
-  readonly packageDirectory?: (typeof NPM_PACKAGE_DIRECTORIES)[number];
+  readonly npmDirectory?: string;
   readonly npmDependency?: string;
   readonly npmLicense?: string | undefined;
   readonly nuGetLicense?: string;
@@ -61,7 +61,7 @@ interface LicenseFixture {
 const license = readRepositoryFile("LICENSE");
 
 function checkLicenses({
-  packageDirectory = ".",
+  npmDirectory = "",
   npmDependency = NPM_DEPENDENCY,
   nuGetLicense = ALLOWED_NUGET_LICENSE,
   ...npm
@@ -70,16 +70,16 @@ function checkLicenses({
   using fixture = createFixtureProject({
     filesCopiedFromRepository: ["allowed-licenses.json"],
     filesToWrite: {
-      ...Object.fromEntries(
-        NPM_PACKAGE_DIRECTORIES.map((directory) => [
-          join(directory, "package-lock.json"),
-          JSON.stringify({ packages: { "": { name: "fixture" } } }),
-        ]),
-      ),
-      [join(packageDirectory, "package-lock.json")]: JSON.stringify({
+      "package-lock.json": JSON.stringify({
         packages: {
           "": { name: "fixture" },
-          [`node_modules/parent/node_modules/${npmDependency}`]: {
+          workspace: { version: "0.1.0" },
+          "node_modules/workspace": { resolved: "workspace", link: true },
+          [join(
+            npmDirectory,
+            "node_modules/parent/node_modules",
+            npmDependency,
+          )]: {
             license: npmLicense,
           },
         },
@@ -101,7 +101,7 @@ echo "global-packages: $(cd .. && pwd)/packages/"
   chmodSync(join(fixture.directory, "node_modules/.bin/dotnet"), EXECUTABLE);
 
   return fixture.run("node", [
-    join(REPOSITORY_DIRECTORY, "tests/audit/check-licenses.ts"),
+    join(REPOSITORY_DIRECTORY, "scripts/audit/check-licenses.ts"),
     fixture.directory,
   ]);
 }
@@ -155,17 +155,15 @@ describe("licenses", () => {
       assert.match(stderr, /dependency \(UNKNOWN\)/u);
     });
 
-    for (const packageDirectory of NPM_PACKAGE_DIRECTORIES) {
-      it(`checks the npm packages of ${packageDirectory}`, () => {
-        const { status, stderr } = checkLicenses({
-          packageDirectory,
-          npmLicense: "GPL-3.0",
-        });
-
-        assert.equal(status, 1);
-        assert.ok(stderr.includes(join(packageDirectory, "package-lock.json")));
+    it("rejects npm packages that are installed in the directory of a workspace", () => {
+      const { status, stderr } = checkLicenses({
+        npmDirectory: "workspace",
+        npmLicense: "GPL-3.0",
       });
-    }
+
+      assert.equal(status, 1);
+      assert.match(stderr, /dependency \(GPL-3\.0\)/u);
+    });
 
     it("accepts a package exception only with exactly the approved license", () => {
       const exception = { npmDependency: "axe-core" };

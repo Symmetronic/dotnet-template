@@ -81,12 +81,8 @@ jobs:
 
       - name: Build production images for all architectures
         run: |
-          for service in backend frontend; do
-            docker buildx build \
-              --platform linux/amd64,linux/arm64 \
-              --build-context openapi=backend/openapi \
-              "$service"
-          done
+          docker buildx build --platform linux/amd64,linux/arm64 backend
+          docker buildx build --platform linux/amd64,linux/arm64 --file frontend/Dockerfile .
 
       - name: Generate database password
         run: echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
@@ -111,9 +107,9 @@ jobs:
             -e CI=true \
             -e E2E_BASE_URL=https://localhost \
             -v ${{ github.workspace }}:/workspace \
-            -w /workspace/tests \
+            -w /workspace \
             dev-container \
-            sh -c 'npm ci && npm run test:e2e'
+            sh -c 'npm ci --workspace=tests && npm run test:e2e --workspace=tests'
 
       - name: Show production logs
         if: failure()

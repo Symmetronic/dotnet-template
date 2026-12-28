@@ -1,8 +1,8 @@
 import {
   isLicenseAllowed,
   type LicensePolicy,
-} from "#/audit/license-policy.ts";
-import { findLockedPackages } from "#/audit/nuget-packages.ts";
+} from "#/scripts/audit/license-policy.ts";
+import { findLockedPackages } from "#/scripts/audit/nuget-packages.ts";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

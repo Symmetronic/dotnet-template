@@ -14,9 +14,12 @@ A GitHub template for fullstack applications with .NET and React, built with AI 
 | ----------- | ------------------------------------------------------------------------------------- |
 | `backend/`  | ASP.NET Core Minimal API, PostgreSQL, own analyzers in `tools/`                       |
 | `frontend/` | React, Vite, Tailwind CSS, daisyUI, API client generated from the OpenAPI description |
-| `tests/`    | End-to-end tests, tests of the repository's protections, audit scripts, Git hooks     |
+| `scripts/`  | Git hooks, audits, development server, backup and restore                             |
+| `tests/`    | End-to-end tests, tests of the repository's protections                               |
 
-The three parts do not depend on each other. Only the OpenAPI description in `backend/openapi/` connects backend and frontend. The only feature is a health check that runs through all layers. It shows how the parts connect.
+`backend/`, `frontend/` and `tests/` do not depend on each other. Only the OpenAPI description in `backend/openapi/` connects backend and frontend. The only feature is a health check that runs through all layers. It shows how the parts connect.
+
+**npm:** `frontend/` and `tests/` are workspaces with a shared lock file, `.npmrc` and `node_modules/` in the root. The root also contains the tools and the basic ESLint and TypeScript configuration for all TypeScript code, including `scripts/`. Install a package for one workspace with `npm install <package> --workspace=frontend`.
 
 **Backend:** each domain is a module, a project of its own under `backend/src/`. Its only public class `<Module>Module` offers `Add<Module>(...)` and `Map<Module>(...)`.
 
@@ -47,7 +50,7 @@ If NuGet or npm stops being reachable, their IP addresses have probably changed.
 
 This template is a starting point. Adjust tools, rules and settings to your project's needs; the checklist covers only what every project must change.
 
-- [ ] `package.json`, `frontend/package.json`, `tests/package.json`: set `author` and `version`, and `name` in the root file. Run `npm install` in each directory to update the lock files.
+- [ ] `package.json`, `frontend/package.json`, `tests/package.json`: set `author` and `version`, and `name` in the root file. Run `npm install` to update the lock file.
 - [ ] `LICENSE`: must match `license` and `author`; a test checks this.
 - [ ] `README.md`: update title and description, remove what does not apply.
 - [ ] `frontend/index.html`: set the `title`, and `lang` if the interface is not English. Replace `frontend/public/favicon.svg`.
@@ -79,7 +82,7 @@ Dependabot PRs are merged automatically once CI passes, unless they add a known 
 
 ### Fixing a vulnerability
 
-1. **Find the origin.** In `backend/`, `dotnet nuget why App.slnx <package>` shows which dependency brings the package in. For npm, use `npm explain <package>` in the affected directory.
+1. **Find the origin.** In `backend/`, `dotnet nuget why App.slnx <package>` shows which dependency brings the package in. For npm, use `npm explain <package>`.
 2. **Assess it.** Read the advisory and check whether the application reaches the vulnerable code. This decides how urgent the fix is.
 3. **Update.** Raise the version in `backend/Directory.Packages.props`; pin a transitive package there too. Then run `dotnet restore --force-evaluate` in `backend/`. For npm, run `npm run audit:fix`.
 4. **If there is no fix,** replace the package or disable the affected feature. Only a human decides on an exception with `NuGetAuditSuppress`; a test rejects every exception that is not approved in it.

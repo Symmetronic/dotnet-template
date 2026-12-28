@@ -1,5 +1,6 @@
 import { createFixtureProject } from "#/utils/fixture-project.ts";
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 
 interface Violation {
@@ -86,7 +87,14 @@ const ENUM_SYNTAX = `export enum Direction { Up = "up", Down = "down" }`;
 
 const TYPE_CHECKS = [
   {
+    packageDirectory: ".",
+    sourceDirectory: "scripts",
+    configurationFiles: ["tsconfig.json"],
+    args: ["--noEmit", "--pretty", "false"],
+  },
+  {
     packageDirectory: "frontend",
+    sourceDirectory: "src",
     configurationFiles: [
       "tsconfig.app.json",
       "tsconfig.base.json",
@@ -97,34 +105,42 @@ const TYPE_CHECKS = [
   },
   {
     packageDirectory: "tests",
+    sourceDirectory: "src",
     configurationFiles: ["tsconfig.json"],
     args: ["--pretty", "false"],
   },
 ] as const;
 
-function violationFile(index: number): string {
-  return `src/violation-${String(index)}.ts`;
+function violationFile(sourceDirectory: string, index: number): string {
+  return `${sourceDirectory}/violation-${String(index)}.ts`;
 }
 
 function typeCheckFixture({
   packageDirectory,
+  sourceDirectory,
   configurationFiles,
   args,
 }: (typeof TYPE_CHECKS)[number]): string {
   using project = createFixtureProject({
     filesCopiedFromRepository: [
-      `${packageDirectory}/package.json`,
-      ...configurationFiles.map((file) => `${packageDirectory}/${file}`),
+      "package.json",
+      "tsconfig.base.json",
+      join(packageDirectory, "package.json"),
+      ...configurationFiles.map((file) => join(packageDirectory, file)),
     ],
-    linkedNodeModules: [packageDirectory],
+    linkNodeModules: true,
     workingDirectory: packageDirectory,
     filesToWrite: {
       "fixture.config.ts": "export {};",
-      "src/shape.ts": "export interface Shape { readonly area: number }",
-      "src/erasable.ts": ERASABLE_SYNTAX,
-      "src/enum.ts": ENUM_SYNTAX,
+      [`${sourceDirectory}/shape.ts`]:
+        "export interface Shape { readonly area: number }",
+      [`${sourceDirectory}/erasable.ts`]: ERASABLE_SYNTAX,
+      [`${sourceDirectory}/enum.ts`]: ENUM_SYNTAX,
       ...Object.fromEntries(
-        VIOLATIONS.map(({ source }, index) => [violationFile(index), source]),
+        VIOLATIONS.map(({ source }, index) => [
+          violationFile(sourceDirectory, index),
+          source,
+        ]),
       ),
     },
   });
@@ -133,15 +149,17 @@ function typeCheckFixture({
 }
 
 for (const typeCheck of TYPE_CHECKS) {
-  describe(`TypeScript configuration of ${typeCheck.packageDirectory}`, () => {
+  const { packageDirectory, sourceDirectory } = typeCheck;
+
+  describe(`TypeScript configuration of ${packageDirectory}`, () => {
     const output = typeCheckFixture(typeCheck);
 
     it("accepts syntax that Node.js can strip", () => {
-      assert.doesNotMatch(output, /^src\/erasable\.ts/mu, output);
+      assert.ok(!output.includes(`${sourceDirectory}/erasable.ts`), output);
     });
 
     it("accepts enums", () => {
-      assert.doesNotMatch(output, /^src\/enum\.ts/mu, output);
+      assert.ok(!output.includes(`${sourceDirectory}/enum.ts`), output);
     });
 
     for (const [index, { description, error }] of VIOLATIONS.entries()) {
@@ -149,7 +167,7 @@ for (const typeCheck of TYPE_CHECKS) {
         assert.match(
           output,
           new RegExp(
-            `^${violationFile(index)}\\(\\d+,\\d+\\): error ${error}:`,
+            `^${violationFile(sourceDirectory, index)}\\(\\d+,\\d+\\): error ${error}:`,
             "mu",
           ),
           output,

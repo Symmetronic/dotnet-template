@@ -7,6 +7,7 @@ import { createFixtureProject } from "#/utils/fixture-project.ts";
 import { NPM_PACKAGE_DIRECTORIES } from "#/utils/npm-packages.ts";
 import { REPOSITORY_DIRECTORY } from "#/utils/repository-directory.ts";
 import {
+  listRepositoryFiles,
   readRepositoryFile,
   readRepositoryJson,
 } from "#/utils/repository-files.ts";
@@ -43,13 +44,12 @@ const packageSchema = z.looseObject({
 const [runtimeMajor] = process.versions.node.split(".");
 
 function createProjectWithDependency(
-  npmrc: string,
   specifier: string,
   filesToWrite: Readonly<Record<string, string>> = {},
 ): ReturnType<typeof createFixtureProject> {
   return createFixtureProject({
     filesToWrite: {
-      ".npmrc": readRepositoryFile(npmrc),
+      ".npmrc": readRepositoryFile(".npmrc"),
       "package.json": JSON.stringify({
         dependencies: { dependency: specifier },
       }),
@@ -58,17 +58,13 @@ function createProjectWithDependency(
   });
 }
 
-function installDependency(
-  npmrc: string,
-  specifier: string,
-): SpawnSyncReturns<string> {
-  using project = createProjectWithDependency(npmrc, specifier);
+function installDependency(specifier: string): SpawnSyncReturns<string> {
+  using project = createProjectWithDependency(specifier);
 
   return project.run("npm", NPM_INSTALL_ARGS);
 }
 
 for (const packageDirectory of NPM_PACKAGE_DIRECTORIES) {
-  const npmrc = join(packageDirectory, ".npmrc");
   const packageFile = join(packageDirectory, "package.json");
   const packageJson = readRepositoryJson(packageFile, packageSchema);
 
@@ -105,64 +101,24 @@ for (const packageDirectory of NPM_PACKAGE_DIRECTORIES) {
       assertOverrides(packageJson["overrides"] ?? {}, "overrides");
     });
 
-    it("are installed with a hardened .npmrc", () => {
-      const result = spawnSync("npm", ["config", "list", "--json"], {
-        cwd: join(REPOSITORY_DIRECTORY, packageDirectory),
-        encoding: "utf8",
-      });
-      const config: unknown = JSON.parse(result.stdout);
-      assertIsObject(config, "npm config must be an object");
-
-      assert.partialDeepStrictEqual(config, {
-        "allow-git": "none",
-        "allow-remote": "none",
-        "engine-strict": true,
-        "ignore-scripts": true,
-        "save-exact": true,
+    it("cannot come from git, because the .npmrc of the root applies", () => {
+      using project = createFixtureProject({
+        filesCopiedFromRepository: [
+          ".npmrc",
+          ...NPM_PACKAGE_DIRECTORIES.map((directory) =>
+            join(directory, "package.json"),
+          ),
+        ],
+        workingDirectory: packageDirectory,
       });
 
-      const minReleaseAge = config["min-release-age"];
-      assertIsNumber(minReleaseAge, "min-release-age must be a number");
-      assert.ok(minReleaseAge >= MINIMUM_RELEASE_AGE_IN_DAYS);
-    });
-
-    it("use the same .npmrc as every other npm package", () => {
-      assert.equal(readRepositoryFile(npmrc), readRepositoryFile(".npmrc"));
-    });
-
-    it("cannot come from git", () => {
-      const result = installDependency(
-        npmrc,
+      const result = project.run("npm", [
+        ...NPM_INSTALL_ARGS,
         "git+https://github.com/owner/repository.git",
-      );
+      ]);
 
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, /EALLOWGIT/u);
-    });
-
-    it("cannot come from remote tarballs", () => {
-      const result = installDependency(
-        npmrc,
-        "https://example.com/dependency.tgz",
-      );
-
-      assert.notEqual(result.status, 0);
-      assert.match(result.stderr, /EALLOWREMOTE/u);
-    });
-
-    it("cannot run install scripts", () => {
-      using project = createProjectWithDependency(npmrc, "file:./dependency", {
-        "dependency/package.json": JSON.stringify({
-          name: "dependency",
-          version: "1.0.0",
-          scripts: { postinstall: INSTALL_SCRIPT },
-        }),
-      });
-
-      const result = project.run("npm", NPM_INSTALL_ARGS);
-
-      assert.equal(result.status, 0, result.stderr);
-      assert.ok(!existsSync(join(project.directory, INSTALL_SCRIPT_MARKER)));
     });
 
     it("cannot be installed without NPM_REGISTRY, so that installations only work inside the Dev Container", () => {
@@ -190,3 +146,55 @@ for (const packageDirectory of NPM_PACKAGE_DIRECTORIES) {
     });
   });
 }
+
+describe("npm dependencies", () => {
+  it("are locked in a single lock file and configured in a single .npmrc, because npm ignores those of workspaces", () => {
+    assert.deepEqual(listRepositoryFiles("**/package-lock.json", "**/.npmrc"), [
+      ".npmrc",
+      "package-lock.json",
+    ]);
+  });
+
+  it("are installed with a hardened .npmrc", () => {
+    const result = spawnSync("npm", ["config", "list", "--json"], {
+      cwd: REPOSITORY_DIRECTORY,
+      encoding: "utf8",
+    });
+    const config: unknown = JSON.parse(result.stdout);
+    assertIsObject(config, "npm config must be an object");
+
+    assert.partialDeepStrictEqual(config, {
+      "allow-git": "none",
+      "allow-remote": "none",
+      "engine-strict": true,
+      "ignore-scripts": true,
+      "save-exact": true,
+    });
+
+    const minReleaseAge = config["min-release-age"];
+    assertIsNumber(minReleaseAge, "min-release-age must be a number");
+    assert.ok(minReleaseAge >= MINIMUM_RELEASE_AGE_IN_DAYS);
+  });
+
+  it("cannot come from remote tarballs", () => {
+    const result = installDependency("https://example.com/dependency.tgz");
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /EALLOWREMOTE/u);
+  });
+
+  it("cannot run install scripts", () => {
+    using project = createProjectWithDependency("file:./dependency", {
+      "dependency/package.json": JSON.stringify({
+        name: "dependency",
+        version: "1.0.0",
+        scripts: { postinstall: INSTALL_SCRIPT },
+      }),
+    });
+
+    const result = project.run("npm", NPM_INSTALL_ARGS);
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(!existsSync(join(project.directory, INSTALL_SCRIPT_MARKER)));
+  });
+});

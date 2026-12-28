@@ -3,18 +3,19 @@ FROM --platform=$BUILDPLATFORM node:26.15.1-trixie-slim AS build
 ENV DO_NOT_TRACK="1"
 ENV NPM_REGISTRY="https://registry.npmjs.org/"
 
-WORKDIR /source/frontend
+WORKDIR /source
 
 COPY .npmrc package.json package-lock.json ./
+COPY frontend/package.json frontend/
+COPY tests/package.json tests/
 
-RUN npm ci
+RUN npm ci --workspace=frontend
 
 COPY . .
-COPY --from=openapi openapi.json /source/backend/openapi/openapi.json
 
-RUN npm run build
+RUN npm run build --workspace=frontend
 
 FROM caddy:2.11.9-alpine
 
-COPY Caddyfile /etc/caddy/Caddyfile
+COPY frontend/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /source/frontend/dist /srv

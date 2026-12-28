@@ -26,5 +26,5 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 start backend npm run dev:backend
-start frontend npm --prefix frontend run dev
+start frontend npm run dev --workspace=frontend
 wait -n

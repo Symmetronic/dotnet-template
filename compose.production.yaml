@@ -3,9 +3,8 @@ name: application
 services:
   frontend:
     build:
-      context: frontend
-      additional_contexts:
-        openapi: backend/openapi
+      context: .
+      dockerfile: frontend/Dockerfile
     restart: unless-stopped
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-localhost}

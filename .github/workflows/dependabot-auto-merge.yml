@@ -48,7 +48,7 @@ jobs:
       - name: Install audit dependencies
         run: |
           docker run --rm -v "$RUNNER_TEMP/head":/workspace -w /workspace dev-container \
-            npm --prefix tests ci
+            npm ci --workspaces=false
 
       - name: Check for new vulnerabilities
         id: audit
@@ -60,7 +60,7 @@ jobs:
               -v "$1":/audited \
               -w /workspace \
               dev-container \
-              npm --prefix tests run --silent audit:check -- --list-only /audited
+              npm run --silent audit:check -- --list-only /audited
           }
           base=$(audit "$RUNNER_TEMP/base")
           head=$(audit "$RUNNER_TEMP/head")
