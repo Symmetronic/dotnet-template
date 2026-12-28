@@ -20,34 +20,18 @@ public sealed class ModuleInterfaceAnalyzer : CodingStandardsAnalyzer
 
     private static void ReportInterface(CompilationAnalysisContext context)
     {
-        if (!Module.IsModule(context.Options))
+        if (!ProjectKind.IsModule(context.Options))
         {
             return;
         }
         var expectedType = $"{context.Compilation.AssemblyName}Module";
-        var publicTypes = PublicTypes(context.Compilation.Assembly.GlobalNamespace)
-            .Select(type => type.Name)
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToImmutableArray();
+        var publicTypes = PublicTypes.NamesIn(context.Compilation);
         if (publicTypes.SequenceEqual([expectedType], StringComparer.Ordinal))
         {
             return;
         }
-        var found = publicTypes.IsEmpty ? "no public type" : string.Join(", ", publicTypes);
-        context.ReportDiagnostic(Diagnostic.Create(_rule, Location.None, expectedType, found));
+        context.ReportDiagnostic(
+            Diagnostic.Create(_rule, Location.None, expectedType, PublicTypes.Describe(publicTypes))
+        );
     }
-
-    private static IEnumerable<INamedTypeSymbol> PublicTypes(INamespaceOrTypeSymbol container) =>
-        container
-            .GetMembers()
-            .OfType<INamespaceOrTypeSymbol>()
-            .SelectMany(member =>
-                member switch
-                {
-                    INamespaceSymbol => PublicTypes(member),
-                    INamedTypeSymbol { DeclaredAccessibility: Accessibility.Public } type =>
-                        PublicTypes(type).Prepend(type),
-                    _ => [],
-                }
-            );
 }

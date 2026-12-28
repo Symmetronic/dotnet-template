@@ -28,7 +28,8 @@ public sealed class ModuleMethodsAnalyzer : CodingStandardsAnalyzer
     {
         var module = context.Compilation.AssemblyName;
         if (
-            !Module.IsModule(context.Options) || FindModuleType(context.Compilation) is not { } type
+            !ProjectKind.IsModule(context.Options)
+            || FindModuleType(context.Compilation) is not { } type
         )
         {
             return;

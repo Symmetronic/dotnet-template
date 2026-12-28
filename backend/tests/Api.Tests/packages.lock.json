@@ -353,11 +353,24 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "database": {
+        "type": "Project",
+        "dependencies": {
+          "Npgsql": "[11.0.0, 11.0.0]"
+        }
+      },
+      "health": {
+        "type": "Project",
+        "dependencies": {
+          "Database": "[1.0.0, )"
+        }
+      },
       "host": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.AspNetCore.OpenApi": "[11.0.1, 11.0.1]",
-          "Npgsql": "[11.0.0, 11.0.0]"
+          "Database": "[1.0.0, )",
+          "Health": "[1.0.0, )",
+          "Microsoft.AspNetCore.OpenApi": "[11.0.1, 11.0.1]"
         }
       },
       "Microsoft.AspNetCore.OpenApi": {

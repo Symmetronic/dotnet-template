@@ -1,19 +1,24 @@
 using System.Text.Json.Serialization;
+using Adapters;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Routing;
 
-namespace Host;
+namespace Health;
 
-internal static class HealthEndpoint
+internal static class GetHealth
 {
-    public static void MapHealth(this IEndpointRouteBuilder endpoints) =>
+    public static void MapGetHealth(this IEndpointRouteBuilder endpoints) =>
         endpoints
-            .MapGet("/api/health", GetHealth)
+            .MapGet("/api/health", Handle)
             .WithName("GetHealth")
             .Produces<HealthResponse>(StatusCodes.Status503ServiceUnavailable);
 
-    private static async Task<
-        Results<Ok<HealthResponse>, JsonHttpResult<HealthResponse>>
-    > GetHealth(Database database, CancellationToken cancellationToken) =>
+    private static async Task<Results<Ok<HealthResponse>, JsonHttpResult<HealthResponse>>> Handle(
+        Database database,
+        CancellationToken cancellationToken
+    ) =>
         await database.IsReachable(cancellationToken)
             ? TypedResults.Ok(new HealthResponse { Status = HealthStatus.Healthy })
             : TypedResults.Json(

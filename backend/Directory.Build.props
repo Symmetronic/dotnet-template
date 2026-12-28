@@ -17,10 +17,15 @@
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>
   </PropertyGroup>
-  <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src/')) And '$(MSBuildProjectName)' != 'Host'">
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src/Adapters/'))">
+    <IsAdapter>true</IsAdapter>
+    <RootNamespace>Adapters</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src/')) And '$(MSBuildProjectName)' != 'Host' And '$(IsAdapter)' != 'true'">
     <IsModule>true</IsModule>
   </PropertyGroup>
   <ItemGroup>
+    <CompilerVisibleProperty Include="IsAdapter" />
     <CompilerVisibleProperty Include="IsModule" />
   </ItemGroup>
   <ItemGroup>

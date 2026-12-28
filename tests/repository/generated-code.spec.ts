@@ -31,13 +31,13 @@ function checkOpenApiDescription(generatorCommand: string): number | null {
   return fixture.run("sh", [CHECK_SCRIPT]).status;
 }
 
-const HOST_DIRECTORY = "backend/src/Host";
+const SOURCE_DIRECTORY = "backend/src";
 
 function buildHostWithResponses(
   ...responseTypes: readonly string[]
 ): ReturnType<typeof buildBackendFixture> {
   const files = Object.fromEntries(
-    listRepositoryFiles(`${HOST_DIRECTORY}/**`).map((file) => [
+    listRepositoryFiles(`${SOURCE_DIRECTORY}/**`).map((file) => [
       file.replace(/^backend\//u, ""),
       readRepositoryFile(file),
     ]),

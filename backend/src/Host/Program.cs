@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using Adapters;
+using Health;
 using Host;
 using Microsoft.OpenApi;
 
@@ -15,6 +17,7 @@ builder.Services.AddOpenApi(options =>
     options.CreateSchemaReferenceId = new OpenApiSchemaNames().CreateUniqueName;
 });
 builder.Services.AddDatabase();
+builder.Services.AddHealth();
 
 var app = builder.Build();
 

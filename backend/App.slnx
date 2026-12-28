@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Adapters/Database/Database.csproj" />
+    <Project Path="src/Health/Health.csproj" />
     <Project Path="src/Host/Host.csproj" />
   </Folder>
   <Folder Name="/tests/">

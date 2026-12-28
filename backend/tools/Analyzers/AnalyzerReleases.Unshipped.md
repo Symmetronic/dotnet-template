@@ -14,3 +14,5 @@ STD0009 | CodingStandards | Error | NoBlockingAwaitersAnalyzer
 STD0010 | CodingStandards | Error | NoBannedSymbolsAnalyzer
 STD0011 | CodingStandards | Error | ModuleMethodsAnalyzer
 STD0012 | CodingStandards | Error | RequestAnalyzer
+STD0013 | CodingStandards | Error | AdapterInterfaceAnalyzer
+STD0014 | CodingStandards | Error | AdapterInterfaceAnalyzer

@@ -22,7 +22,7 @@ public sealed class ModuleValidationAnalyzer : CodingStandardsAnalyzer
 
     private static void FindAddValidation(CompilationStartAnalysisContext context)
     {
-        if (!Module.IsModule(context.Options))
+        if (!ProjectKind.IsModule(context.Options))
         {
             return;
         }

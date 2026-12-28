@@ -52,6 +52,8 @@ const ALLOWED_DISABLED_RULES = [
 
 const PROJECT_REFERENCE = /<ProjectReference\s[^>]*?Include="(?<path>[^"]+)"/gu;
 
+const PACKAGE_REFERENCE = /<PackageReference\s[^>]*>/gu;
+
 const TESTED_PROJECTS: ReadonlySet<string> = new Set([
   "backend/src/Host/Host.csproj",
   "backend/tools/Analyzers/Analyzers.csproj",
@@ -66,6 +68,7 @@ const CONFIGURATION_FILES = [
 const EVALUATED_PROPERTIES = [
   ...Object.keys(STRICT_PROPERTIES),
   "Features",
+  "IsAdapter",
   "IsModule",
   "NoWarn",
   "WarningsNotAsErrors",
@@ -110,6 +113,10 @@ function findProjectReferences(project: string): readonly string[] {
 
 function splitList(list: string | undefined): readonly string[] {
   return (list ?? "").split(/[;,\s]+/u).filter((entry) => entry !== "");
+}
+
+function isAdapterProject(project: string): boolean {
+  return project.startsWith("backend/src/Adapters/");
 }
 
 function isMigration(file: string): boolean {
@@ -160,11 +167,14 @@ describe(".NET projects", () => {
         assert.deepEqual(items.InternalsVisibleTo, []);
       });
 
-      it("is checked as a module if it is one", () => {
+      it("is checked as a module or an adapter if it is one", () => {
+        const isAdapter = isAdapterProject(project);
         const isModule =
           project.startsWith("backend/src/") &&
-          !project.endsWith("/Host.csproj");
+          !project.endsWith("/Host.csproj") &&
+          !isAdapter;
 
+        assert.equal(properties["IsAdapter"], isAdapter ? "true" : "");
         assert.equal(properties["IsModule"], isModule ? "true" : "");
       });
     });
@@ -183,6 +193,34 @@ describe(".NET projects", () => {
   it("reference only projects of the backend, so that it stays independent", () => {
     for (const reference of projects.flatMap(findProjectReferences)) {
       assert.ok(projects.includes(reference), reference);
+    }
+  });
+
+  it("let adapters reference only other adapters, so that adapters stay independent of modules", () => {
+    const references = projects
+      .filter(isAdapterProject)
+      .flatMap(findProjectReferences);
+
+    assert.deepEqual(
+      references.filter((reference) => !isAdapterProject(reference)),
+      [],
+    );
+  });
+
+  it("let adapters hide their packages, so that only the adapter uses the library behind it", () => {
+    const adapters = projects.filter(isAdapterProject);
+
+    assert.notEqual(adapters.length, 0);
+    for (const adapter of adapters) {
+      for (const [reference] of readRepositoryFile(adapter).matchAll(
+        PACKAGE_REFERENCE,
+      )) {
+        assert.match(
+          reference,
+          /\bPrivateAssets="[^"]*\bcompile\b/u,
+          `${adapter}: ${reference}`,
+        );
+      }
     }
   });
 
