@@ -8,6 +8,8 @@ import jsxA11y from "eslint-plugin-jsx-a11y-x";
 import reactHooks from "eslint-plugin-react-hooks";
 import { reactRefresh } from "eslint-plugin-react-refresh";
 import { defineConfig, globalIgnores } from "eslint/config";
+import { globSync } from "node:fs";
+import { basename } from "node:path";
 import tseslint from "typescript-eslint";
 
 type Config = Parameters<typeof defineConfig>[number];
@@ -16,9 +18,52 @@ const MAX_DEPTH = 3;
 
 const SOURCE_FILES = "src/**/*.{ts,tsx}";
 
+const SHARED_DIRECTORIES = [
+  "api",
+  "assets",
+  "components",
+  "config",
+  "hooks",
+  "lib",
+  "stores",
+  "testing",
+  "types",
+  "utils",
+] as const;
+
+const FEATURE_DIRECTORIES = globSync("src/features/*", {
+  cwd: import.meta.dirname,
+});
+
+const LAYERS = [
+  {
+    target: "./src/!(app|features)/**/*",
+    from: ["./src/features", "./src/app"],
+    message: "Shared code must not depend on features or the app.",
+  },
+  {
+    target: "./src/features",
+    from: "./src/app",
+    message: "Features must not depend on the app.",
+  },
+  ...FEATURE_DIRECTORIES.map((directory) => ({
+    target: `./${directory}`,
+    from: "./src/features",
+    except: [`./${basename(directory)}`],
+    message:
+      "Features must not depend on each other. Combine them in the app or move common code to a shared directory.",
+  })),
+];
+
+const FILE_OUTSIDE_THE_STRUCTURE = {
+  selector: "Program",
+  message: `Move this file to src/app, src/features/<feature> or one of the shared directories: ${SHARED_DIRECTORIES.join(", ")}.`,
+};
+
 const RELATIVE_IMPORTS = {
-  regex: String.raw`^\.\.?/`,
-  message: 'Import with the "#/" alias, e.g. "#/src/module.ts".',
+  regex: String.raw`(?:^|/)\.\.?/`,
+  message:
+    'Import only files of this package and with the "#/" alias, e.g. "#/src/module.ts".',
 };
 
 const NON_STRING_ENUM_MEMBERS = {
@@ -98,9 +143,38 @@ const recommendedConfigs: Config[] = [
   },
   {
     name: "absolute-imports",
-    files: [SOURCE_FILES],
     rules: {
       "no-restricted-imports": ["error", { patterns: [RELATIVE_IMPORTS] }],
+    },
+  },
+];
+
+const structureConfigs: Config[] = [
+  {
+    name: "one-way-dependencies",
+    files: [SOURCE_FILES],
+    rules: {
+      "import-x/no-restricted-paths": [
+        "error",
+        { basePath: import.meta.dirname, zones: LAYERS },
+      ],
+    },
+  },
+  {
+    name: "directory-structure",
+    files: [SOURCE_FILES],
+    ignores: [
+      "src/main.tsx",
+      "src/app/**",
+      "src/features/*/**",
+      ...SHARED_DIRECTORIES.map((directory) => `src/${directory}/**`),
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        NON_STRING_ENUM_MEMBERS,
+        FILE_OUTSIDE_THE_STRUCTURE,
+      ],
     },
   },
 ];
@@ -187,5 +261,6 @@ export default defineConfig(
   ...recommendedConfigs,
   ...reactConfigs,
   ...stylisticConfigs,
+  ...structureConfigs,
   prettierConfig,
 );

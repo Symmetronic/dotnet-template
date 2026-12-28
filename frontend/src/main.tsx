@@ -1,4 +1,4 @@
-import { App } from "#/src/app.tsx";
+import { App } from "#/src/app/app.tsx";
 import "#/src/index.css";
 import {
   MutationCache,

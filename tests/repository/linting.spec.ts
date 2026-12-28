@@ -9,6 +9,33 @@ interface Violation {
   readonly source: string;
 }
 
+const IMPORTS_BETWEEN_LAYERS = [
+  { from: "app/imports.ts", to: "features/orders", isAllowed: true },
+  { from: "app/imports.ts", to: "components", isAllowed: true },
+  { from: "features/orders/imports.ts", to: "components", isAllowed: true },
+  { from: "features/orders/own.ts", to: "features/orders", isAllowed: true },
+  { from: "components/imports.ts", to: "hooks", isAllowed: true },
+  { from: "features/orders/other.ts", to: "features/users", isAllowed: false },
+  { from: "features/users/imports.ts", to: "app", isAllowed: false },
+  { from: "components/feature.ts", to: "features/users", isAllowed: false },
+  { from: "hooks/imports.ts", to: "app", isAllowed: false },
+  { from: "lib/deep/imports.ts", to: "features/orders", isAllowed: false },
+] as const;
+
+const LAYERS = [
+  "app",
+  "components",
+  "features/orders",
+  "features/users",
+  "hooks",
+] as const;
+
+const FILES_OUTSIDE_THE_STRUCTURE = [
+  "src/value.ts",
+  "src/helpers/value.ts",
+  "src/features/value.ts",
+] as const;
+
 const FRONTEND_VIOLATIONS: readonly Violation[] = [
   {
     description: "comments",
@@ -31,6 +58,11 @@ const FRONTEND_VIOLATIONS: readonly Violation[] = [
     description: "relative imports",
     rule: "no-restricted-imports",
     source: `export { value } from "./value.ts";`,
+  },
+  {
+    description: "imports from another package",
+    rule: "no-restricted-imports",
+    source: `export { value } from "#/../tests/value.ts";`,
   },
   {
     description: "type assertions",
@@ -180,7 +212,11 @@ const TESTS_CONFIGURATION = [
 ] as const;
 
 function violationFile(index: number): string {
-  return `src/violation-${String(index)}.tsx`;
+  return `src/components/violation-${String(index)}.tsx`;
+}
+
+function layerFile(file: string, index: number): string {
+  return `src/${file.replace(".ts", `-${String(index)}.ts`)}`;
 }
 
 function violationFiles(
@@ -194,14 +230,43 @@ function violationFiles(
 describe("linting", () => {
   describe("frontend/eslint.config.ts", () => {
     const rulesByFile = lintFixture("frontend", FRONTEND_CONFIGURATION, {
-      "src/value.ts": "export const value = 1;\n",
-      "src/clean.ts": CLEAN_SOURCE,
+      "src/components/clean.ts": CLEAN_SOURCE,
       "src/api/generated/client.ts": "// Generated\nexport const count = 42;\n",
+      ...Object.fromEntries(
+        [
+          ...LAYERS.map((layer) => `src/${layer}/value.ts`),
+          ...FILES_OUTSIDE_THE_STRUCTURE,
+        ].map((file) => [file, "export const value = 1;\n"]),
+      ),
+      ...Object.fromEntries(
+        IMPORTS_BETWEEN_LAYERS.map(({ from, to }, index) => [
+          layerFile(from, index),
+          `export { value } from "#/src/${to}/value.ts";\n`,
+        ]),
+      ),
       ...violationFiles(FRONTEND_VIOLATIONS),
     });
 
+    for (const [
+      index,
+      { from, to, isAllowed },
+    ] of IMPORTS_BETWEEN_LAYERS.entries()) {
+      it(`${isAllowed ? "accepts" : "rejects"} imports from ${to} in ${from}`, () => {
+        assert.deepEqual(
+          rulesByFile.get(layerFile(from, index)),
+          isAllowed ? [] : ["import-x/no-restricted-paths"],
+        );
+      });
+    }
+
+    for (const file of FILES_OUTSIDE_THE_STRUCTURE) {
+      it(`rejects ${file}, because it is outside the directory structure`, () => {
+        assert.deepEqual(rulesByFile.get(file), ["no-restricted-syntax"]);
+      });
+    }
+
     it("accepts clean code", () => {
-      assert.deepEqual(rulesByFile.get("src/clean.ts"), []);
+      assert.deepEqual(rulesByFile.get("src/components/clean.ts"), []);
     });
 
     it("ignores generated code", () => {

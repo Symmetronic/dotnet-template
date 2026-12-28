@@ -13,8 +13,9 @@ const MAX_DEPTH = 3;
 const PLAYWRIGHT_FILES = "e2e/**/*.ts";
 
 const RELATIVE_IMPORTS = {
-  regex: String.raw`^\.\.?/`,
-  message: 'Import with the "#/" alias, e.g. "#/utils/module.ts".',
+  regex: String.raw`(?:^|/)\.\.?/`,
+  message:
+    'Import only files of this package and with the "#/" alias, e.g. "#/utils/module.ts".',
 };
 
 const NON_STRING_ENUM_MEMBERS = {
