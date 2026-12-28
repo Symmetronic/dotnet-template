@@ -22,11 +22,9 @@ const SHARED_DIRECTORIES = [
   "api",
   "assets",
   "components",
-  "config",
+  "constants",
   "hooks",
-  "lib",
   "stores",
-  "testing",
   "types",
   "utils",
 ] as const;
