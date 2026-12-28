@@ -21,7 +21,9 @@ test("start page shows that the system is healthy, without browser errors", asyn
   expect(errors).toEqual([]);
 });
 
-test("start page shows that the database is unreachable", async ({ page }) => {
+test("start page shows that the system is unhealthy when the database is unreachable", async ({
+  page,
+}) => {
   await page.route("/api/health", (route) =>
     route.fulfill({
       status: SERVICE_UNAVAILABLE,
