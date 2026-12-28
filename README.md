@@ -16,7 +16,11 @@ A GitHub template for fullstack applications with .NET and React, built with AI 
 | `frontend/` | React, Vite, Tailwind CSS, daisyUI, API client generated from the OpenAPI description |
 | `tests/`    | End-to-end tests, tests of the repository's protections, audit scripts, Git hooks     |
 
-The only feature is a health check that runs through all layers. It shows how the parts connect.
+The three parts do not depend on each other. Only the OpenAPI description in `backend/openapi/` connects backend and frontend. The only feature is a health check that runs through all layers. It shows how the parts connect.
+
+**Backend:** each domain is a module, a project of its own under `backend/src/`. Its only public class `<Module>Module` offers `Add<Module>(...)` and `Map<Module>(...)`.
+
+**Frontend:** `src/app/` combines features, `src/features/<feature>/` contains one domain each, and all other directories contain shared code. Imports go only from app to features to shared code, never between features.
 
 ## Quick start
 
@@ -114,22 +118,22 @@ Restoring replaces the current data and stops the backend meanwhile. Store backu
 
 Claude Code runs with `bypassPermissions`, so it works without prompts. This is acceptable only because the Dev Container confines it:
 
-| Protection                                                                              | Reason                                                      |
-| --------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Firewall allows outbound traffic only to GitHub, Anthropic, NuGet, npm and VS Code      | Agents cannot send data or download code from anywhere else |
-| No general `sudo`, only for the firewall script                                         | Agents cannot disable the firewall                          |
-| No Docker socket                                                                        | Agents cannot leave the container                           |
-| `.env` files blocked for Read and Bash                                                  | Secrets stay out of the model context                       |
-| Browser (Chrome DevTools MCP) limited to `localhost`                                    | The browser stays inside the container                      |
-| Telemetry off for Claude Code, VS Code, .NET, Chrome DevTools and `DO_NOT_TRACK` tools  | No usage data leaves the container                          |
-| `.npmrc`: exact versions, 7-day release age, no install scripts, no git or tarball deps | Reduces supply-chain attacks                                |
-| NuGet: exact versions, lock files, one source, 7-day release age                        | Reduces supply-chain attacks                                |
-| `npm` works only with the registry set by the container                                 | Dependencies are installed only inside the sandbox          |
-| Compiler and analyzer warnings are errors, suppressions are forbidden                   | Agents cannot silence a check                               |
-| Own analyzers check the public interface and the validation of every module             | Module boundaries hold without review                       |
-| OpenAPI description is regenerated and compared; the API client is generated from it    | Backend and frontend cannot drift apart                     |
-| Audits fail on every known vulnerability and on incomplete reports                      | A missing result never passes as a clean one                |
-| Production publishes only Caddy and has no default password                             | Backend and database stay unreachable from outside          |
-| CI runs in the same container image with read-only token and no persisted credentials   | Same checks everywhere, minimal privileges                  |
+| Protection                                                                                                 | Reason                                                      |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Firewall allows outbound traffic only to GitHub, Anthropic, NuGet, npm and VS Code                         | Agents cannot send data or download code from anywhere else |
+| No general `sudo`, only for the firewall script                                                            | Agents cannot disable the firewall                          |
+| No Docker socket                                                                                           | Agents cannot leave the container                           |
+| `.env` files blocked for Read and Bash                                                                     | Secrets stay out of the model context                       |
+| Browser (Chrome DevTools MCP) limited to `localhost`                                                       | The browser stays inside the container                      |
+| Telemetry off for Claude Code, VS Code, .NET, Chrome DevTools and `DO_NOT_TRACK` tools                     | No usage data leaves the container                          |
+| `.npmrc`: exact versions, 7-day release age, no install scripts, no git or tarball deps                    | Reduces supply-chain attacks                                |
+| NuGet: exact versions, lock files, one source, 7-day release age                                           | Reduces supply-chain attacks                                |
+| `npm` works only with the registry set by the container                                                    | Dependencies are installed only inside the sandbox          |
+| Compiler and analyzer warnings are errors, suppressions are forbidden                                      | Agents cannot silence a check                               |
+| Own analyzers check the interface and validation of every module; ESLint checks the layers of the frontend | Boundaries hold without review                              |
+| OpenAPI description is regenerated and compared; the API client is generated from it                       | Backend and frontend cannot drift apart                     |
+| Audits fail on every known vulnerability and on incomplete reports                                         | A missing result never passes as a clean one                |
+| Production publishes only Caddy and has no default password                                                | Backend and database stay unreachable from outside          |
+| CI runs in the same container image with read-only token and no persisted credentials                      | Same checks everywhere, minimal privileges                  |
 
 Each protection is covered by a test in `tests/repository/`, so a misconfiguration or a breaking tool update fails CI.
