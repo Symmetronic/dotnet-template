@@ -1,7 +1,4 @@
-import {
-  isLicenseAllowed,
-  type LicensePolicy,
-} from "#/scripts/audit/license-policy.ts";
+import type { LicensePolicy } from "#/scripts/audit/license-policy.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
@@ -31,7 +28,6 @@ export function findForbiddenNpmLicenses(
   repositoryDirectory: string,
   policy: LicensePolicy,
 ): readonly string[] {
-  const allowedLicenses = new Set(policy.licenses);
   const { packages } = lockFile.parse(
     JSON.parse(readFileSync(join(repositoryDirectory, LOCK_FILE), "utf8")),
   );
@@ -44,10 +40,6 @@ export function findForbiddenNpmLicenses(
       name,
       license,
     }))
-    .filter(
-      ({ name, license }) =>
-        !isLicenseAllowed(license, allowedLicenses) &&
-        policy.packageExceptions[name] !== license,
-    )
+    .filter(({ name, license }) => !policy.allows(name, license))
     .map(({ name, license }) => `npm: ${name} (${license})`);
 }

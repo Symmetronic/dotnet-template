@@ -56,20 +56,27 @@ interface LicenseFixture {
   readonly npmDependency?: string;
   readonly npmLicense?: string | undefined;
   readonly nuGetLicense?: string;
+  readonly packageExceptions?: Readonly<Record<string, string>>;
 }
 
 const license = readRepositoryFile("LICENSE");
+
+const policy = readRepositoryJson(
+  "allowed-licenses.json",
+  z.looseObject({ packageExceptions: z.record(z.string(), z.string()) }),
+);
 
 function checkLicenses({
   npmDirectory = "",
   npmDependency = NPM_DEPENDENCY,
   nuGetLicense = ALLOWED_NUGET_LICENSE,
+  packageExceptions = policy.packageExceptions,
   ...npm
 }: LicenseFixture): SpawnSyncReturns<string> {
   const npmLicense = "npmLicense" in npm ? npm.npmLicense : "MIT";
   using fixture = createFixtureProject({
-    filesCopiedFromRepository: ["allowed-licenses.json"],
     filesToWrite: {
+      "allowed-licenses.json": JSON.stringify({ ...policy, packageExceptions }),
       "package-lock.json": JSON.stringify({
         packages: {
           "": { name: "fixture" },
@@ -176,6 +183,17 @@ describe("licenses", () => {
         checkLicenses({ ...exception, npmLicense: "GPL-3.0" }).status,
         1,
       );
+    });
+
+    it("accepts a NuGet package exception only with exactly the approved license, whatever the case of the name", () => {
+      const exception = { packageExceptions: { SAMPLE: "MPL-2.0" } };
+      const withLicense = (expression: string): LicenseFixture => ({
+        ...exception,
+        nuGetLicense: `<license type="expression">${expression}</license>`,
+      });
+
+      assert.equal(checkLicenses(withLicense("MPL-2.0")).status, 0);
+      assert.equal(checkLicenses(withLicense("GPL-3.0")).status, 1);
     });
 
     it("accepts NuGet packages whose license URL is mapped to an allowed license", () => {

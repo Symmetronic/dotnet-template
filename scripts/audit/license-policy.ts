@@ -12,15 +12,33 @@ const policySchema = z.strictObject({
   licenseUrls: z.record(z.string(), z.string()),
 });
 
-export type LicensePolicy = z.output<typeof policySchema>;
-
-export function readLicensePolicy(repositoryDirectory: string): LicensePolicy {
-  return policySchema.parse(
-    JSON.parse(readFileSync(join(repositoryDirectory, POLICY_FILE), "utf8")),
-  );
+export interface LicensePolicy {
+  readonly allows: (packageName: string, license: string) => boolean;
+  readonly licenseForUrl: (url: string) => string | undefined;
 }
 
-export function isLicenseAllowed(
+export function readLicensePolicy(repositoryDirectory: string): LicensePolicy {
+  const { licenses, packageExceptions, licenseUrls } = policySchema.parse(
+    JSON.parse(readFileSync(join(repositoryDirectory, POLICY_FILE), "utf8")),
+  );
+  const allowedLicenses = new Set(licenses);
+  const exceptions = new Map(
+    Object.entries(packageExceptions).map(([name, license]) => [
+      name.toLowerCase(),
+      license,
+    ]),
+  );
+  const licensesByUrl = new Map(Object.entries(licenseUrls));
+
+  return {
+    allows: (packageName, license) =>
+      isLicenseAllowed(license, allowedLicenses) ||
+      exceptions.get(packageName.toLowerCase()) === license,
+    licenseForUrl: (url) => licensesByUrl.get(url),
+  };
+}
+
+function isLicenseAllowed(
   expression: string,
   allowedLicenses: ReadonlySet<string>,
 ): boolean {

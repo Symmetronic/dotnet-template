@@ -1,7 +1,4 @@
-import {
-  isLicenseAllowed,
-  type LicensePolicy,
-} from "#/scripts/audit/license-policy.ts";
+import type { LicensePolicy } from "#/scripts/audit/license-policy.ts";
 import { findLockedPackages } from "#/scripts/audit/nuget-packages.ts";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -38,33 +35,40 @@ function locatePackages(repositoryDirectory: string): string {
 
 function readLicense(
   packagesDirectory: string,
+  name: string,
   key: string,
-  { licenseUrls }: LicensePolicy,
+  policy: LicensePolicy,
 ): string {
-  const [name] = key.split("/");
   const specification = readFileSync(
-    join(packagesDirectory, key, `${String(name)}.nuspec`),
+    join(packagesDirectory, key, `${name}.nuspec`),
     "utf8",
   );
   const expression =
     LICENSE_EXPRESSION.exec(specification)?.groups?.["expression"];
   const url = LICENSE_URL.exec(specification)?.groups?.["url"];
 
-  return expression?.trim() ?? licenseUrls[url ?? ""] ?? url ?? "UNKNOWN";
+  return (
+    expression?.trim() ??
+    (url === undefined ? "UNKNOWN" : (policy.licenseForUrl(url) ?? url))
+  );
 }
 
 export function findForbiddenNuGetLicenses(
   repositoryDirectory: string,
   policy: LicensePolicy,
 ): readonly string[] {
-  const allowedLicenses = new Set(policy.licenses);
   const packagesDirectory = locatePackages(repositoryDirectory);
 
   return findLockedPackages(repositoryDirectory)
-    .map((key) => ({
-      key,
-      license: readLicense(packagesDirectory, key, policy),
-    }))
-    .filter(({ license }) => !isLicenseAllowed(license, allowedLicenses))
+    .map((key) => {
+      const [name = key] = key.split("/");
+
+      return {
+        key,
+        name,
+        license: readLicense(packagesDirectory, name, key, policy),
+      };
+    })
+    .filter(({ name, license }) => !policy.allows(name, license))
     .map(({ key, license }) => `nuget: ${key} (${license})`);
 }
