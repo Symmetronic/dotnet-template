@@ -58,18 +58,16 @@ export async function findPackagesBelowMinimumAge(
   const newestAllowedDate = new Date(
     Date.now() - MINIMUM_AGE_IN_DAYS * MILLISECONDS_PER_DAY,
   );
-  const packages = findLockedPackages(repositoryDirectory).filter(
-    (key) => !exemptPackages.has(key),
+  const packages = await Promise.all(
+    findLockedPackages(repositoryDirectory)
+      .filter((key) => !exemptPackages.has(key))
+      .map(async (key) => ({ key, created: await fetchCreationDate(key) })),
   );
-  const creationDates = await Promise.all(packages.map(fetchCreationDate));
 
-  return packages.flatMap((key, index) => {
-    const created = creationDates[index];
-
-    return created !== undefined && created <= newestAllowedDate
-      ? []
-      : [
-          `${key} was published less than ${String(MINIMUM_AGE_IN_DAYS)} days ago (${String(created?.toISOString())}).`,
-        ];
-  });
+  return packages
+    .filter(({ created }) => created > newestAllowedDate)
+    .map(
+      ({ key, created }) =>
+        `${key} was published less than ${String(MINIMUM_AGE_IN_DAYS)} days ago (${created.toISOString()}).`,
+    );
 }
