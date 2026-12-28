@@ -23,6 +23,28 @@ public static class SampleModule
 internal static class Hidden;
 `;
 
+const MODULE_WITH_ENDPOINTS = VALID_MODULE.replace(
+  "using Microsoft.Extensions",
+  "using Microsoft.AspNetCore.Routing;\nusing Microsoft.Extensions",
+).replace(
+  "services.AddValidation();\n",
+  `services.AddValidation();
+
+    public static void MapSample(this IEndpointRouteBuilder endpoints) =>
+        ArgumentNullException.ThrowIfNull(endpoints);
+`,
+);
+
+const MODULE_WITH_WRONG_MAP_METHOD = MODULE_WITH_ENDPOINTS.replace(
+  "MapSample",
+  "MapEverything",
+);
+
+const MODULE_WITH_WRONG_ADD_METHOD = VALID_MODULE.replace(
+  "AddSample",
+  "AddEverything",
+);
+
 const MODULE_WITHOUT_VALIDATION = VALID_MODULE.replace(
   "services.AddValidation()",
   "services.AddOptions()",
@@ -50,6 +72,23 @@ describe("modules", () => {
     const { succeeded, output } = buildModule(VALID_MODULE);
 
     assert.ok(succeeded, output);
+  });
+
+  it("may map endpoints", () => {
+    const { succeeded, output } = buildModule(MODULE_WITH_ENDPOINTS);
+
+    assert.ok(succeeded, output);
+  });
+
+  it("must name their registration methods after the module", () => {
+    assert.match(
+      buildModule(MODULE_WITH_WRONG_ADD_METHOD).output,
+      /error STD0011:.*AddEverything/u,
+    );
+    assert.match(
+      buildModule(MODULE_WITH_WRONG_MAP_METHOD).output,
+      /error STD0011:.*AddSample, MapEverything/u,
+    );
   });
 
   it("must not expose a second public type", () => {

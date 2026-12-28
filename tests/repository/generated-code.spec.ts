@@ -1,6 +1,8 @@
+import { buildBackendFixture } from "#/utils/dotnet-fixture.ts";
 import { createFixtureProject } from "#/utils/fixture-project.ts";
 import {
   listRepositoryFiles,
+  readRepositoryFile,
   readRepositoryJson,
 } from "#/utils/repository-files.ts";
 import assert from "node:assert/strict";
@@ -28,6 +30,56 @@ function checkOpenApiDescription(generatorCommand: string): number | null {
 
   return fixture.run("sh", [CHECK_SCRIPT]).status;
 }
+
+const HOST_DIRECTORY = "backend/src/Host";
+
+function buildHostWithResponses(
+  ...responseTypes: readonly string[]
+): ReturnType<typeof buildBackendFixture> {
+  const files = Object.fromEntries(
+    listRepositoryFiles(`${HOST_DIRECTORY}/**`).map((file) => [
+      file.replace(/^backend\//u, ""),
+      readRepositoryFile(file),
+    ]),
+  );
+  const endpoints = responseTypes.map(
+    (type, index) =>
+      `app.MapGet("/api/fixture/${String(index)}", () => TypedResults.Ok(new ${type}()));\n`,
+  );
+
+  return buildBackendFixture("src/Host/Host.csproj", {
+    ...files,
+    "src/Host/Program.cs": (files["src/Host/Program.cs"] ?? "").replace(
+      "app.MapHealth();\n",
+      `app.MapHealth();\n${endpoints.join("")}`,
+    ),
+    "src/Host/Orders.cs":
+      "namespace Host;\n\ninternal static class Orders { internal sealed record CreateResponse; }\n",
+    "src/Host/Users.cs":
+      "namespace Host;\n\ninternal static class Users { internal sealed record CreateResponse; }\n",
+  });
+}
+
+describe("OpenAPI description", () => {
+  it("may use the same type several times", () => {
+    const { succeeded, output } = buildHostWithResponses(
+      "Orders.CreateResponse",
+      "Orders.CreateResponse",
+    );
+
+    assert.ok(succeeded, output);
+  });
+
+  it("rejects different types with the same name, so that none silently overwrites the other", () => {
+    const { succeeded, output } = buildHostWithResponses(
+      "Orders.CreateResponse",
+      "Users.CreateResponse",
+    );
+
+    assert.ok(!succeeded);
+    assert.match(output, /have the same name in the OpenAPI description/u);
+  });
+});
 
 describe("generated API client", () => {
   it("is not committed, because every command that needs it generates it", () => {

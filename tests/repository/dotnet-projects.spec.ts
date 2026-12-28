@@ -5,7 +5,7 @@ import {
 } from "#/utils/repository-files.ts";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { z } from "zod";
 
@@ -50,6 +50,13 @@ const ALLOWED_DISABLED_RULES = [
   "MA0004",
 ] as const;
 
+const PROJECT_REFERENCE = /<ProjectReference\s[^>]*?Include="(?<path>[^"]+)"/gu;
+
+const TESTED_PROJECTS: ReadonlySet<string> = new Set([
+  "backend/src/Host/Host.csproj",
+  "backend/tools/Analyzers/Analyzers.csproj",
+]);
+
 const CONFIGURATION_FILES = [
   "backend/.editorconfig",
   "backend/Directory.Build.props",
@@ -93,6 +100,12 @@ function evaluateProject(project: string): z.output<typeof evaluation> {
   assert.match(stdout, /^\{/u, stdout + stderr);
 
   return evaluation.parse(JSON.parse(stdout));
+}
+
+function findProjectReferences(project: string): readonly string[] {
+  return [...readRepositoryFile(project).matchAll(PROJECT_REFERENCE)].map(
+    ({ groups }) => join(dirname(project), groups?.["path"] ?? ""),
+  );
 }
 
 function splitList(list: string | undefined): readonly string[] {
@@ -165,6 +178,24 @@ describe(".NET projects", () => {
         file,
       );
     }
+  });
+
+  it("reference only projects of the backend, so that it stays independent", () => {
+    for (const reference of projects.flatMap(findProjectReferences)) {
+      assert.ok(projects.includes(reference), reference);
+    }
+  });
+
+  it("test the application only through its HTTP interface, so that tests do not depend on the internals of modules", () => {
+    const references = projects
+      .filter((project) => project.startsWith("backend/tests/"))
+      .flatMap(findProjectReferences);
+
+    assert.notEqual(references.length, 0);
+    assert.deepEqual(
+      references.filter((reference) => !TESTED_PROJECTS.has(reference)),
+      [],
+    );
   });
 
   it("share one configuration, so that no folder can weaken it", () => {
