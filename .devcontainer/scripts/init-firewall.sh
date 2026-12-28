@@ -11,6 +11,21 @@ readonly ALLOWLISTED_HOSTS=(
   "marketplace.visualstudio.com"
   "update.code.visualstudio.com"
   "vscode.blob.core.windows.net"
+  "main.vscode-cdn.net"
+  # VS Code downloads extensions from per-publisher hosts; keep these in sync
+  # with customizations.vscode.extensions in devcontainer.json.
+  "anthropic.gallery.vsassets.io"
+  "anthropic.gallerycdn.vsassets.io"
+  "bradlc.gallery.vsassets.io"
+  "bradlc.gallerycdn.vsassets.io"
+  "csharpier.gallery.vsassets.io"
+  "csharpier.gallerycdn.vsassets.io"
+  "dbaeumer.gallery.vsassets.io"
+  "dbaeumer.gallerycdn.vsassets.io"
+  "esbenp.gallery.vsassets.io"
+  "esbenp.gallerycdn.vsassets.io"
+  "ms-dotnettools.gallery.vsassets.io"
+  "ms-dotnettools.gallerycdn.vsassets.io"
 )
 readonly ALLOWLIST_IP_SET="allowlist"
 readonly PINNED_HOST_MARKER="# pinned by init-firewall.sh"
