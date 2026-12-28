@@ -68,7 +68,8 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
   && install --directory --owner="${USERNAME}" --group="${USERNAME}" \
     /workspace/node_modules \
     "/home/${USERNAME}/.nuget" \
-    "/home/${USERNAME}/.npm-global"
+    "/home/${USERNAME}/.npm-global" \
+  && git config --system --add safe.directory /workspace
 
 USER ${USERNAME}
 
