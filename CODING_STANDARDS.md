@@ -2,34 +2,31 @@
 
 These standards apply to everyone who changes this repository — humans and LLM agents alike.
 
-Concrete rules live in the tool configuration files and scripts. This document covers only what tooling cannot express or what needs judgment.
+They contain only what needs judgment. Every rule that is always true is checked by a machine, and the check explains itself when it fails.
 
 ## Principles
 
-**Conventional tools, uncompromising configuration.** Mainstream tools, every strictness setting at maximum: warnings are errors, bypassing static checks is forbidden, a failing check produces no artifact, escape hatches are closed.
-
-**Enforced by tooling, not discipline.** Every rule that holds without exceptions is checked by a machine — in the editor, on save, on commit, in CI. Unenforced rules are hopes.
-
-**Shift-left.** Catch every error as early as possible: in the editor, on commit, before the agent stops, then in CI. Prefer static checks (type checkers, compilers, linters) and tests over runtime failures, so a mistake is rejected before it runs.
-
-**One environment, end to end.** A pinned, self-provisioning environment is the source of truth: toolchain locked, editor settings versioned, outbound network limited to an allowlist.
+- **Enforced by tooling, not discipline.** A rule that holds without exceptions belongs in a check, not in this document. Unenforced rules are hopes.
+- **Conventional tools, uncompromising configuration.** Prefer mainstream tools and set them as strict as possible. Close every way around them.
+- **Shift-left.** Catch every error as early as possible. Prefer checks that need no execution over tests, and tests over failures at runtime.
+- **One environment.** Development, checks and production use the same pinned versions, so that a result in one place holds in all of them.
+- **As few dependencies as possible.** Every dependency needs updates and can be compromised. Write small, self-contained logic yourself and test it. Add a dependency only when writing it would cost quality, e.g. for frameworks, compilers, database drivers and security-critical code.
 
 ## Code design
 
-- **Deep modules.** One module per domain, hiding a lot of logic behind a small interface that covers every caller's needs. Everything behind it is private. Where the language allows, expose the interface under one name matching the module; follow a framework's conventions where it expects others.
-- **Adapters for tool libraries.** Wrap each production dependency that provides a self-contained, replaceable capability in its own module. Its interface uses only the project's own concepts and data structures and offers only what the project uses today; extend it when needed. A breaking change in the library then touches only the adapter. Frameworks that dictate the code's structure or syntax stay unwrapped. Test the adapter's interface against the real library, so CI catches breaking changes before automated dependency updates are merged.
-- **Test the interface.** Tests use only a module's public interface and assert observable effects — return values, outputs, state visible to callers — never how they come about.
+- **Deep modules.** One module per domain, hiding a lot of logic behind a small interface that covers every caller's needs. Everything behind it, including its data, is private.
+- **One slice per use case.** Keep what changes together in one place, and name it after the use case.
+- **Business rules in the domain model.** They live with the data they protect, not in the code that handles requests, storage or display.
+- **Expected errors are return values.** The type system then forces callers to handle them. Exceptions are for bugs and failures nobody can handle on the spot.
+- **Adapters for tool libraries.** Wrap each production dependency that provides a self-contained, replaceable capability. The interface uses only the project's own concepts and offers only what the project uses today. Test it against the real library, so that breaking changes surface before an update is merged. Frameworks that dictate the code's structure stay unwrapped.
 - **Ubiquitous language.** One concept, one term, everywhere: code, tests, docs. No synonyms.
 
-## Working rules
+## Tests
 
-- Work inside the project's pinned environment.
-- A change is done only when the full verification passes.
-- Fix the code, not the checks. Never weaken, disable or work around a check, hook or CI step to get a green result.
-- A new convention belongs in tooling when it holds without exceptions, and in this document as a direction when it needs judgment.
+- **Test the interface.** Assert observable effects — return values, outputs, state visible to callers — never how they come about.
+- **Readability first.** A check may be relaxed for tests when that makes them easier to read. Give the reason in the commit message.
 
-## Commits and pull requests
+## Changes
 
-- Use [Conventional Commits](https://www.conventionalcommits.org/) with a capitalized summary. A commit hook checks every message.
-- Keep each commit focused on one change.
-- Changes reach the default branch through pull requests.
+- **Fix the code, not the checks.** Never weaken or work around a check to get a green result.
+- **One change per pull request.** Pull requests are squashed, so its description becomes the commit message on the default branch. It explains why, because the code already shows what.

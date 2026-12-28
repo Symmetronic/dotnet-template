@@ -6,12 +6,29 @@ IFS=$'\n\t'
 
 readonly ALLOWLISTED_HOSTS=(
   "api.anthropic.com"
+  "api.nuget.org"
   "registry.npmjs.org"
   "marketplace.visualstudio.com"
   "update.code.visualstudio.com"
   "vscode.blob.core.windows.net"
+  "main.vscode-cdn.net"
+  # VS Code downloads extensions from per-publisher hosts; keep these in sync
+  # with customizations.vscode.extensions in devcontainer.json.
+  "anthropic.gallery.vsassets.io"
+  "anthropic.gallerycdn.vsassets.io"
+  "bradlc.gallery.vsassets.io"
+  "bradlc.gallerycdn.vsassets.io"
+  "csharpier.gallery.vsassets.io"
+  "csharpier.gallerycdn.vsassets.io"
+  "dbaeumer.gallery.vsassets.io"
+  "dbaeumer.gallerycdn.vsassets.io"
+  "esbenp.gallery.vsassets.io"
+  "esbenp.gallerycdn.vsassets.io"
+  "ms-dotnettools.gallery.vsassets.io"
+  "ms-dotnettools.gallerycdn.vsassets.io"
 )
 readonly ALLOWLIST_IP_SET="allowlist"
+readonly PINNED_HOST_MARKER="# pinned by init-firewall.sh"
 readonly DOCKER_DNS_IP="127.0.0.11"
 readonly CONNECTION_TIMEOUT_SECONDS=5
 readonly URL_OUTSIDE_ALLOWLIST="https://example.com"
@@ -76,8 +93,20 @@ add_github_ip_ranges() {
     done
 }
 
+unpin_hosts() {
+  local other_hosts
+  other_hosts="$(grep --invert-match --fixed-strings "$PINNED_HOST_MARKER" /etc/hosts)"
+  printf '%s\n' "$other_hosts" > /etc/hosts
+}
+
+pin_host() {
+  local host="$1" ip="$2"
+  printf '%s\t%s %s\n' "$ip" "$host" "$PINNED_HOST_MARKER" >> /etc/hosts
+}
+
 add_allowlisted_hosts() {
   local host ips ip
+  unpin_hosts
   for host in "${ALLOWLISTED_HOSTS[@]}"; do
     ips="$(dig +noall +answer A "$host" | awk '$4 == "A" { print $5 }')"
     if [ -z "$ips" ]; then
@@ -86,20 +115,22 @@ add_allowlisted_hosts() {
     fi
     for ip in $ips; do
       ipset add "$ALLOWLIST_IP_SET" "$ip" -exist
+      pin_host "$host" "$ip"
     done
   done
 }
 
-allow_host_network() {
-  local host_ip host_network
-  host_ip="$(ip route | awk '/^default/ { print $3; exit }')"
-  if [ -z "$host_ip" ]; then
-    echo "Failed to detect the host IP." >&2
+allow_container_networks() {
+  local networks network
+  networks="$(ip -4 route show scope link | awk '{ print $1 }')"
+  if [ -z "$networks" ]; then
+    echo "Failed to detect the container networks." >&2
     exit 1
   fi
-  host_network="$(printf '%s' "$host_ip" | sed 's/\.[0-9]*$/.0\/24/')"
-  iptables -A INPUT -s "$host_network" -j ACCEPT
-  iptables -A OUTPUT -d "$host_network" -j ACCEPT
+  for network in $networks; do
+    iptables -A INPUT -s "$network" -j ACCEPT
+    iptables -A OUTPUT -d "$network" -j ACCEPT
+  done
 }
 
 deny_everything_else() {
@@ -135,7 +166,7 @@ allow_dns_and_loopback
 ipset create "$ALLOWLIST_IP_SET" hash:net
 add_github_ip_ranges
 add_allowlisted_hosts
-allow_host_network
+allow_container_networks
 deny_everything_else
 verify_firewall
 echo "Firewall active: outbound traffic is limited to the allowlist."

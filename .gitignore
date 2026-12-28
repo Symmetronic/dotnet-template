@@ -4,3 +4,9 @@ build
 coverage
 dist
 node_modules
+bin
+obj
+playwright-report
+test-results
+*.tsbuildinfo
+/frontend/src/api/generated/

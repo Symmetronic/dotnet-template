@@ -1,4 +1,4 @@
-import { assertIsObject } from "#/tests/utils/assert.ts";
+import { assertIsObject } from "#/utils/assert.ts";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
