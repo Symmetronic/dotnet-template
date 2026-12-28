@@ -63,7 +63,7 @@ This template is a starting point. Adjust tools, rules and settings to your proj
 
 **General:** mark this repository as **Template repository**. Repositories created from it leave this off.
 
-**General → Pull Requests:** allow only squash merging, allow auto-merge, automatically delete head branches.
+**General → Pull Requests:** allow only squash merging with **Pull request title and description** as the default commit message, allow auto-merge, automatically delete head branches.
 
 **Rules → Rulesets:** one active ruleset targeting the default branch, without bypass:
 

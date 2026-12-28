@@ -29,4 +29,4 @@ They contain only what needs judgment. Every rule that is always true is checked
 ## Changes
 
 - **Fix the code, not the checks.** Never weaken or work around a check to get a green result.
-- **One change per commit.** Its message explains why, because the code already shows what.
+- **One change per pull request.** Pull requests are squashed, so its description becomes the commit message on the default branch. It explains why, because the code already shows what.
