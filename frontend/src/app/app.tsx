@@ -1,4 +1,4 @@
-import { HealthBadge } from "#/src/components/health-badge.tsx";
+import { HealthBadge } from "#/src/features/health/health-badge.tsx";
 import type { ReactElement } from "react";
 
 export function App(): ReactElement {
