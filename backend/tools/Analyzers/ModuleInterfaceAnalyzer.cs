@@ -7,13 +7,22 @@ namespace Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ModuleInterfaceAnalyzer : CodingStandardsAnalyzer
 {
-    private static readonly DiagnosticDescriptor _rule = Rule.CreateForCompilation(
+    private const string DatabaseContext = "Microsoft.EntityFrameworkCore.DbContext";
+
+    private static readonly DiagnosticDescriptor _registrationRule = Rule.CreateForCompilation(
         "STD0006",
-        "Expose a module through one public type",
-        "Make {0} the only public type of this module and everything else internal, but found: {1}"
+        "Register a module through a public type named after it",
+        "Add the public type {0} that registers this module, so that every module is found and added the same way, but found: {1}"
     );
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [_rule];
+    private static readonly DiagnosticDescriptor _databaseContextRule = Rule.CreateForCompilation(
+        "STD0015",
+        "Keep the database context of a module internal",
+        "Make {0} internal: a visible DbContext lets other modules read and change the data of this module without going through its interface"
+    );
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
+        [_registrationRule, _databaseContextRule];
 
     protected override void RegisterActions(AnalysisContext context) =>
         context.RegisterCompilationAction(ReportInterface);
@@ -24,14 +33,60 @@ public sealed class ModuleInterfaceAnalyzer : CodingStandardsAnalyzer
         {
             return;
         }
+        var visibleTypes = PublicTypes.VisibleOutside(context.Compilation).ToImmutableArray();
+        ReportMissingRegistration(context, visibleTypes);
+        ReportDatabaseContexts(context, visibleTypes);
+    }
+
+    private static void ReportMissingRegistration(
+        CompilationAnalysisContext context,
+        ImmutableArray<INamedTypeSymbol> visibleTypes
+    )
+    {
         var expectedType = $"{context.Compilation.AssemblyName}Module";
-        var publicTypes = PublicTypes.NamesIn(context.Compilation);
-        if (publicTypes.SequenceEqual([expectedType], StringComparer.Ordinal))
+        if (
+            visibleTypes.Any(type =>
+                type.ContainingType is null
+                && string.Equals(type.Name, expectedType, StringComparison.Ordinal)
+            )
+        )
         {
             return;
         }
         context.ReportDiagnostic(
-            Diagnostic.Create(_rule, Location.None, expectedType, PublicTypes.Describe(publicTypes))
+            Diagnostic.Create(
+                _registrationRule,
+                Location.None,
+                expectedType,
+                PublicTypes.Describe(PublicTypes.NamesIn(context.Compilation))
+            )
         );
+    }
+
+    private static void ReportDatabaseContexts(
+        CompilationAnalysisContext context,
+        ImmutableArray<INamedTypeSymbol> visibleTypes
+    )
+    {
+        foreach (var type in visibleTypes.Where(InheritsFromDatabaseContext))
+        {
+            context.ReportDiagnostic(
+                Diagnostic.Create(_databaseContextRule, Location.None, type.ToDisplayString())
+            );
+        }
+    }
+
+    private static bool InheritsFromDatabaseContext(INamedTypeSymbol type)
+    {
+        for (var baseType = type.BaseType; baseType is not null; baseType = baseType.BaseType)
+        {
+            if (
+                string.Equals(baseType.ToDisplayString(), DatabaseContext, StringComparison.Ordinal)
+            )
+            {
+                return true;
+            }
+        }
+        return false;
     }
 }

@@ -11,6 +11,18 @@ const PROJECT_FILE = `<Project Sdk="Microsoft.NET.Sdk">
 </Project>
 `;
 
+const ENTITY_FRAMEWORK_PROJECT =
+  "stand-ins/Microsoft.EntityFrameworkCore/Microsoft.EntityFrameworkCore.csproj";
+
+const ENTITY_FRAMEWORK_PROJECT_FILE = `<Project Sdk="Microsoft.NET.Sdk" />
+`;
+
+const PROJECT_FILE_WITH_ENTITY_FRAMEWORK = PROJECT_FILE.replace(
+  "</ItemGroup>",
+  `  <ProjectReference Include="../../${ENTITY_FRAMEWORK_PROJECT}" />
+  </ItemGroup>`,
+);
+
 const VALID_MODULE = `using Microsoft.Extensions.DependencyInjection;
 
 namespace Sample;
@@ -50,25 +62,89 @@ const MODULE_WITHOUT_VALIDATION = VALID_MODULE.replace(
   "services.AddOptions()",
 );
 
-const MODULE_WITH_SECOND_PUBLIC_TYPE = VALID_MODULE.replace(
-  "internal static class Hidden",
-  "public static class Exposed",
-);
+const MODULE_WITH_INTERFACE = `${VALID_MODULE}
+public interface ISample
+{
+    public SampleResult Find(string name);
+}
+
+public sealed record SampleResult(string Name);
+`;
+
+const MODULE_WITH_INTERNAL_REGISTRATION = `${VALID_MODULE.replace(
+  "public static class SampleModule",
+  "internal static class SampleModule",
+)}
+public interface ISample;
+`;
+
+const ENTITY_FRAMEWORK_STAND_IN = `namespace Microsoft.EntityFrameworkCore;
+
+public class DbContext;
+`;
+
+const INTERNAL_CONTEXTS = `using Microsoft.EntityFrameworkCore;
+
+namespace Sample;
+
+internal class DirectContext : DbContext;
+
+internal sealed class IndirectContext : DirectContext;
+
+internal static class HiddenContainer
+{
+    public sealed class NestedContext : DbContext;
+}
+`;
+
+const VISIBLE_CONTEXTS = `using Microsoft.EntityFrameworkCore;
+
+namespace Sample;
+
+public class DirectContext : DbContext;
+
+public sealed class IndirectContext : DirectContext;
+
+public class Container
+{
+    public sealed class NestedContext : DbContext;
+
+    protected sealed class ProtectedContext : DbContext;
+
+    internal sealed class InternalContext : DbContext;
+}
+`;
 
 const MODULE_WITH_WRONG_NAME = VALID_MODULE.replace(
   "class SampleModule",
   "class SampleFeature",
 );
 
-function buildModule(source: string): ReturnType<typeof buildBackendFixture> {
+function buildModule(
+  source: string,
+  otherFiles: Readonly<Record<string, string>> = {},
+): ReturnType<typeof buildBackendFixture> {
   return buildBackendFixture(PROJECT, {
     [PROJECT]: PROJECT_FILE,
     "src/Sample/SampleModule.cs": source,
+    ...otherFiles,
+  });
+}
+
+function buildModuleWithContexts(
+  contexts: string,
+): ReturnType<typeof buildBackendFixture> {
+  return buildModule(VALID_MODULE, {
+    [PROJECT]: PROJECT_FILE_WITH_ENTITY_FRAMEWORK,
+    [ENTITY_FRAMEWORK_PROJECT]: ENTITY_FRAMEWORK_PROJECT_FILE,
+    "stand-ins/Microsoft.EntityFrameworkCore/DbContext.cs":
+      ENTITY_FRAMEWORK_STAND_IN,
+    "src/Sample/DirectContext.cs": contexts,
   });
 }
 
 describe("modules", () => {
-  it("may expose one public type and enable validation", () => {
+  it("may expose only their registration and enable validation", () => {
     const { succeeded, output } = buildModule(VALID_MODULE);
 
     assert.ok(succeeded, output);
@@ -91,16 +167,41 @@ describe("modules", () => {
     );
   });
 
-  it("must not expose a second public type", () => {
-    const { output } = buildModule(MODULE_WITH_SECOND_PUBLIC_TYPE);
+  it("may expose an interface and its result types to other modules", () => {
+    const { succeeded, output } = buildModule(MODULE_WITH_INTERFACE);
 
-    assert.match(output, /error STD0006:.*Exposed, SampleModule/u);
+    assert.ok(succeeded, output);
   });
 
-  it("must name their public type after the module", () => {
+  it("must expose their registration", () => {
+    const { output } = buildModule(MODULE_WITH_INTERNAL_REGISTRATION);
+
+    assert.match(output, /error STD0006:.*SampleModule.*found: ISample/u);
+  });
+
+  it("must name their registration after the module", () => {
     const { output } = buildModule(MODULE_WITH_WRONG_NAME);
 
     assert.match(output, /error STD0006:.*SampleModule.*SampleFeature/u);
+  });
+
+  it("may contain internal database contexts", () => {
+    const { succeeded, output } = buildModuleWithContexts(INTERNAL_CONTEXTS);
+
+    assert.ok(succeeded, output);
+  });
+
+  it("must not expose database contexts, not even indirectly or nested", () => {
+    const { output } = buildModuleWithContexts(VISIBLE_CONTEXTS);
+
+    assert.match(output, /error STD0015:.*Sample\.DirectContext/u);
+    assert.match(output, /error STD0015:.*Sample\.IndirectContext/u);
+    assert.match(output, /error STD0015:.*Sample\.Container\.NestedContext/u);
+    assert.match(
+      output,
+      /error STD0015:.*Sample\.Container\.ProtectedContext/u,
+    );
+    assert.doesNotMatch(output, /error STD0015:.*InternalContext/u);
   });
 
   it("must enable validation themselves, so that validation is not skipped silently", () => {
